@@ -23,7 +23,8 @@ a status:
               new line inside the range; the Now column gives where they now sit, roughly
   missing     the file is gone at the target and git found no rename
   outside     a declared key names a file that is not in this repo (a note, a handover,
-              a platform file); it is listed and counted but never checked
+              a platform file), or a cited path is a file in the --workroom folder; it is
+              listed and counted but never checked
   unresolved  the citation cannot be checked: the file is not in the repo at the pin,
               several files end with that name, the line is past the end of the file,
               or no pin was found
@@ -57,6 +58,10 @@ read at all:
   - --key H=path on the command line, which wins over the file.
 A declared path may be absolute (a reader's own checkout): it is matched to the repo
 file whose path it ends with. Declarations count only in the file that makes them.
+
+Review findings also cite the private notes they read (plan.md:12, a hand-over's line).
+Pass --workroom FOLDER and a cited path that is not in the repo but is a file under that
+folder is reported as outside instead of unresolved.
 
 Exact and deterministic: it reads git objects only (never the working tree, so line
 endings on a Windows clone do not matter), diffs with fixed options, and never fetches.
@@ -421,7 +426,7 @@ def apply_alias(cited, aliases):
     return cited
 
 
-def check(repo, cite, pin, target, aliases=()):
+def check(repo, cite, pin, target, aliases=(), workroom=None):
     """Fill in status, now and note for one citation dict."""
     row = dict(cite)
     row.update(path="", now="", note="")
@@ -432,6 +437,8 @@ def check(repo, cite, pin, target, aliases=()):
     if path is None:
         if cite.get("key") and why == "not in the repo at the pin":
             row.update(status="outside", note=f"{cite['key']} is {cite['cited']}, not a file in this repo; not checked")
+        elif workroom and why == "not in the repo at the pin" and os.path.isfile(os.path.join(workroom, cite["cited"])):
+            row.update(status="outside", note="a workroom file, not code in this repo; not checked")
         else:
             row.update(status="unresolved", note=why)
         return row
@@ -500,7 +507,7 @@ def _sorted_aliases(pairs):
     return sorted(pairs, key=lambda a: (-len(a[0]), a[0]))
 
 
-def recheck(repo, files, pin_ref=None, target_ref="origin/main", aliases=(), keys=()):
+def recheck(repo, files, pin_ref=None, target_ref="origin/main", aliases=(), keys=(), workroom=None):
     """(target sha, rows) for every citation in every file.
 
     aliases is a list of (FROM, TO) pairs; the longest FROM is tried first. keys is a list
@@ -541,7 +548,7 @@ def recheck(repo, files, pin_ref=None, target_ref="origin/main", aliases=(), key
                 cite = dict(cite, start=newer[0], end=newer[1])
             else:
                 pin = forced or _first_commit(repo, cite["line_pins"]) or file_pin
-            row = check(repo, cite, pin, target, file_aliases)
+            row = check(repo, cite, pin, target, file_aliases, workroom)
             if newer_pin:
                 said = f"checked from its recheck note, {_span(newer[0], newer[1])} at {newer[2]}"
                 row["note"] = f"{said}; {row['note']}" if row["note"] else said
@@ -622,6 +629,7 @@ def main(argv=None):
                         help="read a cited path that starts with FROM as starting with TO; repeatable")
     parser.add_argument("--key", action="append", default=[], type=_key_arg, metavar="KEY=PATH",
                         help="read KEY:123 as line 123 of PATH; repeatable; wins over keys a file declares")
+    parser.add_argument("--workroom", help="the private notes folder: a cited path found there is outside, not unresolved")
     parser.add_argument("--json", action="store_true", help="print JSON instead of a Markdown table")
     args = parser.parse_args(argv)
 
@@ -637,7 +645,8 @@ def main(argv=None):
         return 2
     try:
         repo = Repo(os.path.expanduser(args.repo))
-        target, rows = recheck(repo, files, args.pin, args.target, args.alias, args.key)
+        workroom = os.path.expanduser(args.workroom) if args.workroom else None
+        target, rows = recheck(repo, files, args.pin, args.target, args.alias, args.key, workroom)
     except GitError as e:
         print(f"recheck_pins: {e}", file=sys.stderr)
         return 2

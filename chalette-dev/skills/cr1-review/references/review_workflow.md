@@ -11,18 +11,20 @@ The Workflow tool saves every script it runs to a file and returns that path and
 | Context | one context reader (and, when no maps were given, one scoper) | The rulings in force, every ruling and decision made today or after the documents were written, the latest hand-over, the work in flight, and whether the clone is at the commit. Earlier work passed as `prior` reaches every agent with its recheck result. |
 | Map | one reader per area (standard and full) | One map file each in the output folder, starting with the `Base:` line |
 | Review | one reviewer per lens | Findings with severity, evidence at the commit, a recommendation, tags, and whether it is Matthew's question |
-| Verify | one skeptic per must or should finding, up to the size's cap | A verdict: holds or not, a corrected claim, confidence, the ruling that settles it, the caller that reaches it |
+| Verify | one skeptic per must or should finding up to the size's cap (in a quick review, each skeptic takes up to four) | A verdict: holds or not, a corrected claim, confidence, the ruling that settles it, the caller that reaches it |
 | Close | a completeness critic, then a scribe | What everyone missed; then `90_findings.md`, with the ledger rows |
 
 ## The sizes
 
 This table is the one home of the size numbers. The skill and the method cite it; nothing else restates the caps.
 
-| Size | Maps | Lenses (at most) | Skeptics (at most) | Agents, about | Who may start it |
-|---|---|---|---|---|---|
-| quick | 0 | 3 | 2 | 8 | Anyone running the build: architect, coordinator, a builder on a paper rule |
-| standard | 4 | 5 | 13 | 25 | The architect or the coordinator, after the usage check |
-| full | 18 | 8 | 92 | 120 | Only on Matthew's explicit word in this chat, given after he saw the usage reading |
+| Size | Maps | Lenses (at most) | Skeptics (at most) | Findings per skeptic | Findings per lens (at most) | Agents, about | Who may start it |
+|---|---|---|---|---|---|---|---|
+| quick | 0 | 3 | 2 | 4 | 5 | 8 | Anyone running the build: architect, coordinator, a builder on a paper rule |
+| standard | 4 | 5 | 13 | 1 | no cap | 25 | The architect or the coordinator, after the usage check |
+| full | 18 | 8 | 92 | 1 | no cap | 120 | Only on Matthew's explicit word in this chat, given after he saw the usage reading |
+
+**What a quick review cost when it was first run** (2026-11-27, one 1,300-word paper plan, a Team seat): 8 agents, about 40 minutes, about 1.8 million agent tokens, 16 points of the five-hour window and 3 of the week. At that run's limits its three reviewers returned 36 findings and two skeptics checked 2 of them; the per-lens and per-skeptic limits above came from that. A standard or full review costs a multiple of this: read usage first, every time.
 
 Every run also has one context reader, one critic and one scribe, and a scoper when maps were not given. Over a cap, nothing is dropped silently: the run logs which lenses, maps or findings were left out, and the scribe lists the findings that no skeptic checked under "Not verified".
 
@@ -114,9 +116,9 @@ export const meta = {
 
 // The one table of sizes. Change the caps here only; the skill and the method cite this table.
 const SIZES = {
-  quick:    { maps: 0,  lenses: 3, skeptics: 2 },
-  standard: { maps: 4,  lenses: 5, skeptics: 13 },
-  full:     { maps: 18, lenses: 8, skeptics: 92 },
+  quick:    { maps: 0,  lenses: 3, skeptics: 2,  per_skeptic: 4, per_lens: 5 },
+  standard: { maps: 4,  lenses: 5, skeptics: 13, per_skeptic: 1, per_lens: 0 },
+  full:     { maps: 18, lenses: 8, skeptics: 92, per_skeptic: 1, per_lens: 0 },
 }
 
 // The tag vocabulary for findings. Add a tag here; never a synonym in a finding.
@@ -241,6 +243,7 @@ const FIND_SCHEMA = {
 const VERDICT_SCHEMA = {
   type: 'object',
   properties: {
+    id: { type: 'string', description: 'the finding id you checked, exactly as given' },
     read_at: STR,
     holds: { type: 'boolean' },
     confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
@@ -250,8 +253,9 @@ const VERDICT_SCHEMA = {
     evidence: STRS,
     note: STR,
   },
-  required: ['read_at', 'holds', 'confidence', 'corrected_claim', 'settled_by', 'reach', 'evidence', 'note'],
+  required: ['id', 'read_at', 'holds', 'confidence', 'corrected_claim', 'settled_by', 'reach', 'evidence', 'note'],
 }
+const VERDICTS_SCHEMA = { type: 'object', properties: { verdicts: { type: 'array', items: VERDICT_SCHEMA } }, required: ['verdicts'] }
 const CRITIC_SCHEMA = {
   type: 'object',
   properties: {
@@ -352,14 +356,22 @@ ${MAPLIST}
 YOUR QUESTION
 ${l.ask}
 
-Return findings a planner can act on. Each finding states one checkable claim about the documents under review, with evidence and a concrete recommendation. Severity: "must" means the work would be wrong, unsafe or unbuildable without the change; "should" means clearly better; "consider" is optional. Set owner_question to true when only Matthew can settle it (one of his rulings, privacy, a client, money, or a critical behaviour): say what he must decide, and never decide it for him. Tags come from this list only: ${TAGS}. Ten sharp findings beat thirty vague ones. Also return the strengths the evidence supports, and what you did not read.`,
+Return findings a planner can act on. Each finding states one checkable claim about the documents under review, with evidence and a concrete recommendation. Severity: "must" means the work would be wrong, unsafe or unbuildable without the change; "should" means clearly better; "consider" is optional. Set owner_question to true when only Matthew can settle it (one of his rulings, privacy, a client, money, or a critical behaviour): say what he must decide, and never decide it for him. Tags come from this list only: ${TAGS}. ${SIZE.per_lens > 0 ? `This is a ${A.size} review: return at most ${SIZE.per_lens} findings, the most serious first.` : 'Ten sharp findings beat thirty vague ones.'} Also return the strengths the evidence supports, and what you did not read.`,
     { label: `lens:${l.key}`, phase: 'Review', schema: FIND_SCHEMA })
     .then(r => (r === null ? null : { lens: l.key, r }))
 ))).filter(Boolean)
 if (mostlyEmpty('Review', lensOut.length, LENSES.length)) return stop('Review')
 
 const all = []
-lensOut.forEach(lo => lo.r.findings.forEach((f, i) => all.push({ ...f, id: `${A.tag}.${lo.lens}-${i + 1}`, lens: lo.lens })))
+const RANK = { must: 0, should: 1, consider: 2 }
+lensOut.forEach(lo => {
+  let fs = lo.r.findings.slice().sort((a, b) => RANK[a.severity] - RANK[b.severity])
+  if (SIZE.per_lens > 0 && fs.length > SIZE.per_lens) {
+    log(`Lens ${lo.lens} returned ${fs.length} findings; a ${A.size} review keeps the ${SIZE.per_lens} most serious. Left out: ${fs.slice(SIZE.per_lens).map(f => f.title).join(' | ')}`)
+    fs = fs.slice(0, SIZE.per_lens)
+  }
+  fs.forEach((f, i) => all.push({ ...f, id: `${A.tag}.${lo.lens}-${i + 1}`, lens: lo.lens }))
+})
 
 // Skeptics go to must findings first, then should, taking lenses in turn, so a cap never starves a lens.
 function inTurn(list) {
@@ -373,33 +385,39 @@ function inTurn(list) {
   return out
 }
 const ranked = inTurn(all.filter(f => f.severity === 'must')).concat(inTurn(all.filter(f => f.severity === 'should')))
-const toCheck = ranked.slice(0, SIZE.skeptics)
-const overCap = ranked.slice(SIZE.skeptics)
+const toCheck = ranked.slice(0, SIZE.skeptics * SIZE.per_skeptic)
+const overCap = ranked.slice(SIZE.skeptics * SIZE.per_skeptic)
+const batches = []
+for (let i = 0; i < toCheck.length; i += SIZE.per_skeptic) batches.push(toCheck.slice(i, i + SIZE.per_skeptic))
 const consider = all.filter(f => f.severity === 'consider')
 log(`${all.length} findings: ${ranked.length} must or should, ${consider.length} consider`)
-if (overCap.length > 0) log(`${overCap.length} must or should findings are over the ${A.size} cap of ${SIZE.skeptics} skeptics and are reported as not verified: ${overCap.map(f => f.id).join(', ')}`)
+if (overCap.length > 0) log(`${overCap.length} must or should findings are over the ${A.size} cap (${SIZE.skeptics} skeptics, ${SIZE.per_skeptic} each) and are reported as not verified: ${overCap.map(f => f.id).join(', ')}`)
 
 // ---- Verify: one skeptic per finding ----
 phase('Verify')
-const checked = (await parallel(toCheck.map(f => () =>
+const findingText = f => `FINDING ${f.id} (${f.severity}, lens ${f.lens})
+Title: ${f.title}
+Claim: ${f.claim}
+Evidence given: ${f.evidence.join(' | ')}
+Recommendation: ${f.recommendation}`
+const verdictLists = await parallel(batches.map((batch, b) => () =>
   agent(`${PRE}
 
 ${CTX}
 
-YOU ARE A SKEPTIC. A reviewer made the finding below about the documents under review. Try to REFUTE it from the sources: the repo at the commit, the documents, the workroom files named above, the maps in ${A.out}, and GitHub read only. Check the reviewer's evidence yourself; do not trust a map where you can read the source.
+YOU ARE A SKEPTIC. A reviewer made the ${batch.length === 1 ? 'finding' : `${batch.length} findings`} below about the documents under review. ${batch.length === 1 ? '' : 'Check each one on its own, as if it were the only one: a verdict on one never carries over to another. '}Try to REFUTE ${batch.length === 1 ? 'it' : 'each'} from the sources: the repo at the commit, the documents, the workroom files named above, the maps in ${A.out}, and GitHub read only. Check the reviewer's evidence yourself; do not trust a map where you can read the source.
 - If a ruling or decision above, above all one made today, already settles, changes or removes the finding, name it in settled_by. The finding is then refuted or narrowed.
 - If the finding or the document says something is shipped, built, on main or on Internal, find the control or caller that reaches it at the commit and put it in reach. With none, it is not reachable, whatever the document says.
 - If you cannot confirm the claim from the sources, answer holds=false. If it is partly right, answer holds=true and write the corrected claim, which then governs.
+Return one verdict per finding, with its id exactly as given.
 
-FINDING ${f.id} (${f.severity}, lens ${f.lens})
-Title: ${f.title}
-Claim: ${f.claim}
-Evidence given: ${f.evidence.join(' | ')}
-Recommendation: ${f.recommendation}`,
-    { label: `skeptic:${f.id}`, phase: 'Verify', schema: VERDICT_SCHEMA })
-    .then(v => (v === null ? null : { ...f, verdict: v }))
-))).filter(Boolean)
-if (mostlyEmpty('Verify', checked.length, toCheck.length)) return stop('Verify')
+${batch.map(findingText).join('\n\n')}`,
+    { label: `skeptic:${batch.map(f => f.id.split('.').pop()).join(',')}`, phase: 'Verify', schema: VERDICTS_SCHEMA })
+))
+const verdictById = {}
+verdictLists.filter(Boolean).forEach(r => r.verdicts.forEach(v => { verdictById[v.id] = v }))
+const checked = toCheck.filter(f => verdictById[f.id] !== undefined).map(f => ({ ...f, verdict: verdictById[f.id] }))
+if (mostlyEmpty('Verify', verdictLists.filter(Boolean).length, batches.length)) return stop('Verify')
 const emptySkeptic = toCheck.filter(f => checked.some(c => c.id === f.id) === false)
 const held = checked.filter(f => f.verdict.holds)
 const refuted = checked.filter(f => f.verdict.holds === false)

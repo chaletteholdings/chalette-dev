@@ -412,3 +412,20 @@ def test_a_relative_path_never_matches_by_its_ending(tmp_path, history):
     assert rp.Repo(str(repo)).resolve(pin, "ELSEWHERE/src/stable.py")[0] is None
     assert rp.Repo(str(repo)).resolve(pin, "/x/y/src/stable.py")[0] == "src/stable.py"
     assert rp.Repo(str(repo)).resolve(pin, "C:\\x\\src\\stable.py")[0] == "src/stable.py"
+
+
+def test_workroom_files_are_outside_not_unresolved(tmp_path, history):
+    repo, env, pin, target = history
+    workroom = tmp_path / "workroom"
+    (workroom / "notes").mkdir(parents=True)
+    (workroom / "notes" / "plan.md").write_text("a plan\n", encoding="utf-8")
+    notes = tmp_path / "findings.md"
+    notes.write_text(f"Base: sample ({pin[:7]})\n\n- notes/plan.md:1 and src/stable.py:3 and notes/gone.md:2\n",
+                     encoding="utf-8")
+    rows, code = _rows(env, "--repo", repo, "--target", target, notes)
+    assert rows["notes/plan.md:1"]["status"] == "unresolved" and code == 1, "no --workroom, no guess"
+    rows, code = _rows(env, "--repo", repo, "--target", target, "--workroom", workroom, notes)
+    assert rows["notes/plan.md:1"]["status"] == "outside"
+    assert rows["notes/gone.md:2"]["status"] == "unresolved", "only a file that is really there"
+    assert rows["src/stable.py:3"]["status"] == "unchanged"
+    assert code == 1
