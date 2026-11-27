@@ -116,7 +116,7 @@ The **build lane** of a piece in section 8 is different: the part of the code it
 **Writing rules, all through the spec:**
 
 - **Numbers live in one table.** Every constant, cap and limit is in section 5's constants table, with where it comes from. Everywhere else cites the table by name. Copied numbers drift; findings do not.
-- **Cite so the recheck can follow.** Code as `path/from/repo/root.py:120` or `path/file.py:120-140`, at the base pin. A short key (`H:120`) is allowed only for a file cited many times, and only when the spec declares it once near its top in a table row, `| H | \`path/from/repo/root.py\` |`; an undeclared key cannot be rechecked.
+- **Cite so the recheck can follow.** Code as `path/from/repo/root.py:120` or `path/file.py:120-140`, at the base pin. A short key (`H:120`) is allowed only for a file cited many times, and only when the spec declares it once near its top in a table row, ``| H | `path/from/repo/root.py` |``; an undeclared key cannot be rechecked.
 - **Mark every kind of authority.** An owner ruling by number; a D by number; a coordinator decision marked as reversible and not an owner ruling; anything not read from a line marked "Inference".
 - **Paper first.** A piece with matching, decision or privacy-fence logic gets a one-page rule, checked by a reviewer, before it is built. Section 8 lists which pieces.
 - **Pieces are small:** one builder and one reviewer each, with a test a reviewer can run on synthetic files.

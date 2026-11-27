@@ -155,7 +155,7 @@ At its top sits the standing build rules block, word for word from `cr1-spec/ref
 
 ## 7. How knowledge stays current
 
-**Pins.** Every map, finding set, spec and review output opens with its base line, `Base: cr1 main vX.Y.Z (<sha>)` (the older maps' `Build: cr1 main vX.Y.Z, commit <sha>` reads the same), and cites code as `path/to/file.py:123` or `file.py:120-140`. A map that cites one file hundreds of times may give it a short key (`H:123`), declared once in a table row near its top: `| H | \`command-room/shared/scripts/cockpit_helpers.py\` |`. An undeclared key cannot be rechecked. A claim with no commit is a guess.
+**Pins.** Every map, finding set, spec and review output opens with its base line, `Base: cr1 main vX.Y.Z (<sha>)` (the older maps' `Build: cr1 main vX.Y.Z, commit <sha>` reads the same), and cites code as `path/to/file.py:123` or `file.py:120-140`. A map that cites one file hundreds of times may give it a short key (`H:123`), declared once in a table row near its top: ``| H | `command-room/shared/scripts/cockpit_helpers.py` |``. An undeclared key cannot be rechecked. A claim with no commit is a guess.
 
 **The recheck.** `chalette-dev/skills/cr1-current/scripts/recheck_pins.py` compares each citation between its pinned commit and current main, from git's own diff, and answers: unchanged; changed (the cited lines were touched); moved (only the line numbers shifted, with the new range); or missing (the file is gone). A key that names a file outside the repo (a note, a hand-over) is listed as outside and never checked. It is exact, so judgment is needed only on "changed". On the review maps of 2026-11-26 it was checked line by line against git: every moved and changed row was right.
 

@@ -37,7 +37,7 @@ Read it with <the neighbouring specs>. Where this spec uses something they own, 
 <The standing build rules block, word for word, from references/standing_build_rules.md.>
 ```
 
-**Good:** a builder knows in one paragraph what this spec is for, which other specs to open beside it, and how to read every citation. Code citations use `path/from/repo/root.py:120` or `path/file.py:120-140`. A short key (`H:120`) is used only for a file cited many times, and only when declared once here in a table row, `| H | \`path/from/repo/root.py\` |`, so the recheck can follow it.
+**Good:** a builder knows in one paragraph what this spec is for, which other specs to open beside it, and how to read every citation. Code citations use `path/from/repo/root.py:120` or `path/file.py:120-140`. A short key (`H:120`) is used only for a file cited many times, and only when declared once here in a table row, ``| H | `path/from/repo/root.py` |``, so the recheck can follow it.
 
 ---
 
