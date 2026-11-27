@@ -1,12 +1,12 @@
 # chalette-dev: the Command Room dev toolkit
 
-New to the team? Start with [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md). What is in every repo you can open: [docs/REPO_GUIDE.md](docs/REPO_GUIDE.md). Brand and positioning during the rebrand: [docs/POSITIONING_AND_BRAND_SHEET.md](docs/POSITIONING_AND_BRAND_SHEET.md). How cr1 gets built (three computers, one coordinator, the merge gates): [docs/trains/THREE_COMPUTER_PLAYBOOK.md](docs/trains/THREE_COMPUTER_PLAYBOOK.md).
+New to the team? Start with [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md). What is in every repo you can open: [docs/REPO_GUIDE.md](docs/REPO_GUIDE.md). Brand and positioning during the rebrand: [docs/POSITIONING_AND_BRAND_SHEET.md](docs/POSITIONING_AND_BRAND_SHEET.md). How we build Command Room (the roles, the loop, the artifacts, and how knowledge stays current): [docs/BUILD_METHOD.md](docs/BUILD_METHOD.md). Setting up the three computers, with the Nov 11 rules kept for history: [docs/trains/THREE_COMPUTER_PLAYBOOK.md](docs/trains/THREE_COMPUTER_PLAYBOOK.md).
 
 The skills the owner and the team share to report, scrub, test and plan work on Command Room 1 (`chaletteholdings/cr1`, branch `main`). Install this plugin and both of you work the same way.
 
 As of v0.8.0 (2026-10-22) the skills target cr1. Command Room 2 was retired that day, and as of v0.8.2 nothing in this plugin files on it or names its repository.
 
-## The four cr1 skills
+## The four team skills
 
 | Skill | Say | What it does |
 |---|---|---|
@@ -14,6 +14,22 @@ As of v0.8.0 (2026-10-22) the skills target cr1. Command Room 2 was retired that
 | `cr1-scrub` | "scrub this", "scrub the repo" | Keeps client names, personal information and money figures out of the repo. Builds the name list fresh from your own book. |
 | `cr1-test` | "what needs me", "test #N" | Your acceptance test on a fix: a short script, the original failure run 3 times, the result posted to the issue. |
 | `cr1-desk` | "what's pending to build", "get #N ready" | Everything pending in plain language from the client's side, and a short multiple-choice briefing that becomes the build brief. |
+
+## The build skills (v0.10.0)
+
+Five skills run the build itself, so nobody writes a start prompt by hand. All five read one method, [docs/BUILD_METHOD.md](docs/BUILD_METHOD.md), and each does one job.
+
+| Skill | Say | What it does |
+|---|---|---|
+| `cr1-start` | "start coordinator", "start builder", "start reviewer for PR #N", "start architect", "set up this computer", "what can this computer run" | Starts a role in a fresh chat from one phrase. Reads this computer's settings, checks usage, git, the latest hand-over and the state board, then says in a few lines what it picks up. One coordinator at a time. Each role's standing instructions are in `cr1-start/references/`. |
+| `cr1-board` | "where are we", "update the state board", "hand over", "I'm near my limit", "what's on main", "what's on Internal" | The one-minute state: main, Internal, the client repos by count and version (never by name or repo), what a person has tested, what is in flight, and the questions waiting on Matthew. It is kept on the state board issue on cr1 once Matthew says to file it; until then cr1-board answers from live reads and says so. "hand over" writes the hand-over note and ends with the exact line the next chat needs. |
+| `cr1-review` | "review this plan", "pressure-test this spec", "audit this plan", "adversarial review of" | The adversarial review, in three sizes: quick, standard and full. Full runs only on Matthew's word and after a usage check. Every output names the commit it read, and findings are filed in the ledger form. |
+| `cr1-spec` | "spec R2", "write the spec for #N", "spec this release", "turn this ruling into a spec" | Writes a spec in the S-form: the outcome, what Matthew sees, what is out of scope, the pieces for builders with their acceptance tests, and what must never break. Decisions and open questions are kept apart. A critic reads it, it is revised, and it is listed in its pack's index. |
+| `cr1-current` | "record this ruling", "Matthew ruled", "recheck the findings", "what's gone stale", "after the release", "close findings for vX" | Keeps what we know current. Numbers each ruling and updates every spec and issue it touches the same day, bannering what it replaces. Rechecks the findings against the code (`scripts/recheck_pins.py`) and flips their status at each release. |
+
+**The usual day, for Matthew.** Every build role runs in a Claude Code chat on the computer that runs it (the desktop app's Code tab, or from the phone, that computer's Remote Control session), never in a web or phone chat with no GitHub. On a computer for the first time, say "set up this computer" once. After that, open a fresh chat and say "start coordinator" or "start builder". When a chat nears its limit, say "hand over": it ends with the line to say in the next chat. "where are we" answers from any build chat. Each start pulls the chalette-dev clone, so the method is current; the skills themselves change only when the plugin is updated on that account (Setup step 2).
+
+Each computer's settings (which computer it is, the roles allowed on it, where its clones and the private workroom folder are) live in `chalette-dev/config/machine.local.json`, which is never committed. `chalette-dev/config/machine.example.json` shows the shape with placeholder values.
 
 ## The toolkit (moved in from the owner's plugin, v0.9.0)
 
@@ -33,23 +49,24 @@ Every skill below opens with the team fence: a contractor runs it on the synthet
 | `regenerate-skill` | "regenerate [skill]" | Rebuilds a generated skill when its template changes, keeping the customizations. |
 | `preview-command-room-widget` | "internal: preview widget [name]" | Renders a widget before it ships. |
 
-Building from an issue is `cr1-build`, a project skill inside the cr1 repo itself. It runs a fresh-context reviewer before it opens a pull request, and Matthew merges. Versions and the CHANGELOG in cr1 are set only at release, by Matthew's ship-cr-plugin flow; clients get a change when he promotes that release.
+Building from an issue is `cr1-build`, a project skill inside the cr1 repo itself. It runs a fresh-context reviewer before it opens a pull request. In cr1 the auto-merge gate merges a pull request once its review line and the Mac quick check are green (cr1 `ISSUES.md` section 10, cr1#1370); a pull request that changes the gate's own guards or the client registry is merged by a person. Versions and the CHANGELOG in cr1 are set only at release. The coordinator cuts a release and promotes it to Command Room Internal without asking once the Mac full battery is green at the release commit (standing owner rulings of 2026-11-24), and a client repo gets it only on Matthew's word, each time ([BUILD_METHOD.md](docs/BUILD_METHOD.md), the loop).
 
 ## Who decides
 
 Each skill works out who is running it in this order: a gitignored `config/operator.local.json` when present (Matthew's says `"operator": "m"`), then the GitHub account the session posts as (`chaletteholdings` is Matthew, `erick559` is Erick, any other account is another team member under their own name), then the committed `chalette-dev/config/operator.json` (Erick's profile). The GitHub check is what lets web and phone chats, which never have the local file, know Matthew. The skill says who it took you for in its first reply.
 
-- **Matthew** decides what is ready to build, merges, and closes an issue on a passing test.
+- **Matthew** decides what is ready to build, merges this repo's pull requests, and closes an issue on a passing test. In cr1 he merges only what the auto-merge gate may not: changes to the gate's own guards and to the client registry.
 - **Erick, and anyone else on the team,** gets the same steps, with those decisions turned into proposals tagged for Matthew, under their own name.
 
 ## Setup
 
 1. Clone: `git clone https://github.com/chaletteholdings/chalette-dev ~/repos/chalette-dev` (cr1's commit guard looks for the scrub script there).
-2. Install the plugin in the Claude app from this repo.
+2. Install the plugin in the Claude app from this repo, on every Claude account a build chat runs on (each account keeps its own plugins), and update it there after each new version.
 3. Matthew only, optional: add `chalette-dev/config/operator.local.json` with `{"operator": "m", "operator_name": "Matthew"}`. Not needed when your GitHub account is signed in; it only matters on a computer where it isn't.
 4. Optional, each person: `chalette-dev/config/scrub.local.json` with private lists for the scrub (format at the top of `skills/cr1-scrub/scripts/scrub_scan.py`). Never commit it.
 5. In your cr1 clone, switch on the scrub guard that runs before every commit: `git config core.hooksPath command-room/.githooks` and `git config scrub.book "<book folder>"`.
+6. Each computer that runs a build role, once: in a fresh chat, say "set up this computer". It asks a few plain questions and writes `chalette-dev/config/machine.local.json`. Never commit it.
 
 ## Checks
 
-`pytest tests/` (also on every push): the committed operator profile stays the contractor default with exactly the two keys the skills read and the local overlay is never tracked; `quick_validate` on every skill (`scripts/quick_validate.py`, vendored from Anthropic's skill-creator, Apache 2.0); the description budget on every skill and on both manifests; the cr1 target guard (no CR2-only text left in the skills); the scrub script on sample books; the test-log prompt. Each skill has `evals/triggers.json`: phrases that should start it and near misses that should not. The evals are not run by the tests yet.
+`pytest tests/` (also on every push): the committed operator profile stays the contractor default with exactly the two keys the skills read and the local overlay is never tracked; `quick_validate` on every skill (`scripts/quick_validate.py`, vendored from Anthropic's skill-creator, Apache 2.0); the description budget on every skill and on both manifests; the cr1 target guard (no CR2-only text left in the skills); the scrub script on sample books; the test-log prompt; the per-computer `config/machine.local.json` is never tracked and the committed example holds placeholders only (`tests/test_machine_fences.py`); the pin recheck script on a sample git history (`tests/test_recheck_pins.py`); the train playbook and the old prompts carry their banners (`tests/test_train_rules.py`). Each skill has `evals/triggers.json`: phrases that should start it and near misses that should not. The evals are not run by the tests yet.

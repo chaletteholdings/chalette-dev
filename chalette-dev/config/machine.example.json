@@ -1,0 +1,10 @@
+{
+  "_comment": "The shape of this computer's own settings file, chalette-dev/config/machine.local.json, which cr1-start reads. Do not edit this example for one computer: in a fresh chat say \"set up this computer\" and cr1-start asks a few plain questions and writes the local file, or copy this file to machine.local.json beside it and fill it in. The local file holds private values (folder paths, account labels), is gitignored, and is never committed (tests/test_machine_fences.py). Every value below is a placeholder. What each key means: the 'This computer's file' table in skills/cr1-start/SKILL.md.",
+  "computer": "office-pc",
+  "account": "work",
+  "roles": ["coordinator", "builder", "reviewer"],
+  "cr1_clone": "~/repos/cr1-canonical",
+  "chalette_dev_clone": "~/repos/chalette-dev",
+  "workroom": "<the private folder where hand-over notes and rulings live>",
+  "test_slot": "office-pc"
+}

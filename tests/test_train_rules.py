@@ -38,6 +38,19 @@ def test_old_playbook_is_bannered():
     assert "Superseded 2026-11-11" in _read(TRAINS / "TWO_MACHINE_PLAYBOOK.md")
 
 
+def test_three_computer_playbook_is_bannered_for_the_method():
+    # v0.10.0 (2026-11-26): the playbook is kept for computer setup and history; the method
+    # a chat reads at start is BUILD_METHOD.md, and the banner must open the file so a fresh
+    # chat meets it before the Nov 11 rules. The prompts carry the same kind of banner.
+    playbook = _read(TRAINS / "THREE_COMPUTER_PLAYBOOK.md")
+    banner = playbook.split("\n\n")[1]
+    assert banner.startswith("> **Partly replaced 2026-11-26"), banner[:80]
+    assert "BUILD_METHOD.md" in banner
+    assert "every coordinator and builder chat reads this copy from git" not in playbook
+    prompts = _read(TRAINS / "CHAT_PROMPTS.md")
+    assert "> **Replaced 2026-11-26 by the cr1-start skill" in prompts
+
+
 def test_skills_drop_the_retired_rule():
     for name in ("battery", "cr1-desk"):
         text = _read(SKILLS / name / "SKILL.md")

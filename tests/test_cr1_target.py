@@ -24,9 +24,12 @@ TOOLKIT = ["battery", "bug-regression-suite", "synthetic-workspace-runtime-test"
            "cr-skill-builder", "skill-creator", "skill-generator", "regenerate-skill",
            "preview-command-room-widget"]
 
+# The five build-method skills (v0.10.0): how Command Room gets built, one role per chat.
+BUILD = ["cr1-start", "cr1-board", "cr1-review", "cr1-spec", "cr1-current"]
 
-def test_the_four_skills_exist_under_cr1_names():
-    assert sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")) == sorted(NAMES + TOOLKIT)
+
+def test_every_skill_is_listed_here():
+    assert sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")) == sorted(NAMES + TOOLKIT + BUILD)
 
 
 def test_no_skill_answers_to_the_old_cr_test_name():
@@ -48,18 +51,18 @@ def test_toolkit_skills_carry_the_team_fence():
     assert not missing, missing
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", NAMES + BUILD)
 def test_frontmatter_name_matches_folder(name):
     assert re.search(rf'^name: "?{name}"?$', _text(name), re.M)
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", NAMES + BUILD)
 def test_no_cr2_repository_reference_remains(name):
     hits = [ln for ln in _text(name).splitlines() if re.search(r"ChaletteHQ/cr2|\bcr2\b", ln, re.I)]
     assert not hits, f"{name}: CR2 still named: {hits}"
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", NAMES + BUILD)
 def test_no_cr2_only_mechanics_remain(name):
     text = _text(name)
     found = [g for g in GONE if g in text]
@@ -67,9 +70,25 @@ def test_no_cr2_only_mechanics_remain(name):
     assert not re.search(r"`core`|`labs`|\bcore or labs\b|route label", text), f"{name}: a route remains"
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", NAMES + BUILD)
 def test_house_style(name):
     text = _text(name)
     assert "—" not in text, f"{name}: em dash"
     body = text.split("---", 2)[2]
     assert "!" not in re.sub(r"`[^`]*`|```.*?```", "", body, flags=re.S), f"{name}: exclamation mark"
+
+
+def _build_method_texts():
+    root = SKILLS.parent.parent
+    files = [root / "docs" / "BUILD_METHOD.md"]
+    files += [f for s in BUILD for f in sorted((SKILLS / s).rglob("*.md"))]
+    return files
+
+
+@pytest.mark.parametrize("path", _build_method_texts(), ids=lambda p: p.name if p.name != "SKILL.md" else p.parent.name)
+def test_build_method_text_house_style(path):
+    """The method and every reference file a build skill reads: no em dashes, no exclamation marks."""
+    text = path.read_text(encoding="utf-8")
+    assert "\u2014" not in text, f"{path}: em dash"
+    prose = re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S)
+    assert "!" not in prose, f"{path}: exclamation mark"
