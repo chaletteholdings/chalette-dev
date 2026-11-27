@@ -99,16 +99,19 @@ When he confirms, add one line: `- **Confirmed by Matthew** <date time zone>, in
 
 ## A coordinator's or architect's decision
 
-Not a ruling. It binds the build until Matthew or a later decision reverses it, and it says so in its heading.
+Not a ruling. It binds the build until Matthew or a later decision reverses it, and it says so on its own line.
+
+**Its number:** the newest owner ruling's number with the next free letter, never a whole number of its own. Whole numbers belong to owner rulings only, so a reader can tell the two apart at a glance. The live rulings file has always worked this way (decisions 147a to 147af sit under ruling 147). It goes at the end of that ruling's section, or at the end of the file if a later section has started:
 
 ```
-## 15. Coordinator decision, 2026-12-03 10:20 PST; reversible, not an owner ruling
-
-- **Decided:** the slowest page suite runs last in the quick set, so a builder sees the fast results first.
-- **Why:** one line, from what was seen (a test run, a review, a measured wait).
-- **Reversed by:** one word from Matthew, or a later decision that names this one.
-- **Touches, Propagation, Status:** as for a ruling.
+- **14c.** Coordinator decision, 2026-12-03 10:20 PST, reversible, not an owner ruling.
+  - **Decided:** the slowest page suite runs last in the quick set, so a builder sees the fast results first.
+  - **Why:** one line, from what was seen (a test run, a review, a measured wait).
+  - **Reversed by:** one word from Matthew, or a later decision that names this one.
+  - **Touches, Propagation, Status:** as for a ruling.
 ```
+
+Letters are shared with the owner's own multi-part answers under the same number (14a may be his, 14c the coordinator's); each entry says which it is on its first line, and the "In force now" page keeps them in separate lists.
 
 An architect's design decision goes on the decision sheet as a D entry instead, in the sheet's own form, and is cited from here only when it changes how the build runs.
 

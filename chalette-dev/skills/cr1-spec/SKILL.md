@@ -1,6 +1,6 @@
 ---
 name: cr1-spec
-description: "Use when a build spec for Command Room 1 (chaletteholdings/cr1) is wanted in the S-form, from a ruling, an issue, a release or a slice of the build plan, with a critic pass and a revise pass, then listed in its pack's index. Use on 'spec R2', 'spec this release', 'write the spec for #N', 'turn this ruling into a spec', 'write a build spec for', 'revise the spec for'. Does NOT fire on 'spec it', 'report this' or 'file a bug' (cr1-report, one issue from a chat), 'get #N ready' (cr1-desk, the owner's build brief), 'review this plan', 'pressure-test this spec' or 'audit this plan' (cr1-review), 'record this ruling' or 'what's gone stale' (cr1-current), 'where are we' or 'hand over' (cr1-board), 'start architect' (cr1-start), or 'build #N' in Claude Code (cr1-build)."
+description: "Use when a build spec for Command Room 1 (chaletteholdings/cr1) is wanted in the S-form, from a ruling, an issue, a release or a slice of the build plan, with a one-page summary on top, a word cap, a critic pass, a revise pass and a check that nothing was lost from the long draft, then listed in its pack's index. Use on 'spec R2', 'spec this release', 'write the spec for #N', 'turn this ruling into a spec', 'write a build spec for', 'revise the spec for'. Does NOT fire on 'spec it', 'report this' or 'file a bug' (cr1-report, one issue from a chat), 'get #N ready' (cr1-desk, the owner's build brief), 'review this plan', 'pressure-test this spec' or 'audit this plan' (cr1-review), 'record this ruling' or 'what's gone stale' (cr1-current), 'where are we' or 'hand over' (cr1-board), 'start architect' (cr1-start), or 'build #N' in Claude Code (cr1-build)."
 ---
 
 # cr1-spec: write a build spec in the S-form
@@ -55,7 +55,7 @@ The role comes from how the chat was started (cr1-start). In a chat started with
 Fires on "spec R2", "spec this release", "write the spec for #N", "turn this ruling into a spec", "write a build spec for ...".
 
 1. **Name the source.** A release: its row in the pack's build plan and every decision sheet entry that names it. An issue: its body, every comment, linked issues and pull requests (read only). A ruling: its entry in the rulings file. If the ruling is not in the rulings file yet, stop and say "record this ruling first" (cr1-current), so the spec cites a numbered ruling and not a chat line.
-2. **Check it is not already specced or built.** Read the pack's index, cr1's `docs/specs/INDEX.md` and the issue's own history. If a spec exists, this is a revision (Step 7), not a second spec. If the thing is already built, say so with the control or caller that reaches it, and stop unless asked to spec a change.
+2. **Check it is not already specced or built.** Read the pack's index, cr1's `docs/specs/INDEX.md` and the issue's own history. If a spec exists, this is a revision (Step 8), not a second spec. If the thing is already built, say so with the control or caller that reaches it, and stop unless asked to spec a change.
 3. **Pin the code.** Fetch the cr1 clone and record main's version and short commit: this is the spec's base, written in its header as `Base: cr1 main vX.Y.Z (<short sha>)`. Read code at that commit without moving anyone's checkout (`git show <sha>:<path>`, or a separate read-only worktree). Every code citation in the spec is at this pin.
 4. **Say what you will do, in three lines:** the source, the pack and the next free S number, and the base pin.
 
@@ -84,7 +84,9 @@ List every choice the spec needs. For each one, exactly one of:
 
 A spec never holds a decision the sheet does not. At freeze, an unanswered Q is built on its default, named as unanswered, and stays open on the state board. A Q with no safe default never goes ahead on silence: its pieces are marked held until Matthew answers. If Matthew answers a Q in this chat, that is a ruling: record it the same day ("record this ruling", cr1-current), then cite its number.
 
-## Step 4: write it in the S-form
+## Step 4: write the first draft in the S-form
+
+Write it long first: everything you found, every choice and every test. Save it as `_long_drafts/S<n>_<Short_Name>.md` in the pack before cutting anything; it is the record the loss check (Step 7) reads, and it is never deleted.
 
 The template, with a note on what good looks like for each section, is `references/s_form.md`. The sections, in order:
 
@@ -114,12 +116,19 @@ The **build lane** of a piece in section 8 is different: the part of the code it
 **Writing rules, all through the spec:**
 
 - **Numbers live in one table.** Every constant, cap and limit is in section 5's constants table, with where it comes from. Everywhere else cites the table by name. Copied numbers drift; findings do not.
-- **Cite so the recheck can follow.** Code as `path/from/repo/root.py:120` or `path/file.py:120-140`, at the base pin. A short form (a letter and a line number) reads well but the recheck cannot follow it, so do not use one in a new spec.
+- **Cite so the recheck can follow.** Code as `path/from/repo/root.py:120` or `path/file.py:120-140`, at the base pin. A short key (`H:120`) is allowed only for a file cited many times, and only when the spec declares it once near its top in a table row, `| H | \`path/from/repo/root.py\` |`; an undeclared key cannot be rechecked.
 - **Mark every kind of authority.** An owner ruling by number; a D by number; a coordinator decision marked as reversible and not an owner ruling; anything not read from a line marked "Inference".
 - **Paper first.** A piece with matching, decision or privacy-fence logic gets a one-page rule, checked by a reviewer, before it is built. Section 8 lists which pieces.
 - **Pieces are small:** one builder and one reviewer each, with a test a reviewer can run on synthetic files.
 
-## Step 5: the critic
+## Step 5: cut it to the cap, with the summary on top
+
+- **The cap: 5,500 words** for the whole file, standing rules block included. That is where the first full pack's specs landed after cutting, and the size a builder reads whole. It is this method's default, not an owner ruling; a request may set another ("spec R2, 8,000 words") and the header then says so. A spec that will not fit covers two things: propose the split instead of going over.
+- **The summary sits on top,** under the header and before the standing rules block: `## Summary`, one line saying what this is the contract for, then at most eight numbered lines, each one sentence, each citing the D, Q or ruling it rests on. At most 300 words. Matthew reads only this part, so each line must be true on its own.
+- **Cut detail, not decisions.** What goes first: repeated reasoning, restated neighbour specs (cite them), long evidence (keep the citation), examples beyond one. What never goes: a constant, a state, an action's lane, a question and its default, a piece's acceptance test, a must-never-break line, a source read.
+- Count with `wc -w`, and say the count in Step 9's report.
+
+## Step 6: the critic
 
 Before running it, read usage if this chat has a usage tool, under the pacing rule in `docs/BUILD_METHOD.md`. If the limit says hold, save the spec with the status line "Draft, not yet critiqued" (its index row says `Draft`) and say so; the critic runs first thing in the next chat.
 
@@ -133,7 +142,7 @@ Read at: <short sha>
 
 A Q presented as decided, a missed same-day ruling, a feature called built with no reaching control, a number outside the constants table, and a hidden person named anywhere are always MUST. Save the list as `_critic/S<n>_critic.md` in the pack.
 
-## Step 6: revise
+## Step 7: revise, then the loss check
 
 - Fix every MUST.
 - Fix every SHOULD, or list it in section 12 with the reason it stands.
@@ -142,19 +151,27 @@ A Q presented as decided, a missed same-day ruling, a feature called built with 
 
 One critic round. A deeper pressure test is cr1-review's ("pressure-test this spec"), and the person asks for it.
 
-## Step 7: list it in the pack's index, and revisions
+**The loss check.** Start one more fresh subagent, with no part in the writing or the critic. Give it the long draft and the revised spec. It lists every constant, state, action, question, default, piece, acceptance test, must-never-break line, source and problem that is in the draft and not in the spec. For each one, exactly one of:
+
+- **Restore it,** inside the cap (cut something else);
+- **Moved,** naming the spec, map or issue that now owns it;
+- **Cut on purpose,** one line on why, written in section 2 ("Cut from the source") so the cut is visible.
+
+Nothing is left unaccounted for. Save the list as `_critic/S<n>_loss_check.md`, and add "loss-checked against the long draft" to the header.
+
+## Step 8: list it in the pack's index, and revisions
 
 - **The index row:** the file, its state, what it is for, and its freeze target, marked as a target. States: `Draft`, `Draft, held` (waiting on a named question), `Frozen`, `Superseded`. If the pack has no index yet, start one as `INDEX.md` in the pack folder, with those four columns.
 - **A spec this one replaces** gets a banner at its top, "Superseded on <date> by <file>. Kept for history; do not build from it.", and its index row says `Superseded`. Never delete it.
-- **Revising a spec** ("revise the spec for S<n>"): read it in full, its critic list, every ruling since its date and the latest hand-over. If main has moved past the pin, ask cr1-current to recheck the spec's citations ("recheck the findings") before changing anything, and move the pin only once every cited line has been re-read. A new critic round only when the design changed where a MUST could hide. The same-day edits a new ruling forces are cr1-current's job; a change to the design is this skill's.
+- **Revising a spec** ("revise the spec for S<n>"): read it in full, its critic list, its loss check, every ruling since its date and the latest hand-over. If main has moved past the pin, ask cr1-current to recheck the spec's citations ("recheck the findings") before changing anything, and move the pin only once every cited line has been re-read. A new critic round only when the design changed where a MUST could hide. The same-day edits a new ruling forces are cr1-current's job; a change to the design is this skill's.
 
-## Step 8: report
+## Step 9: report
 
 In a few lines:
 
-- What the spec does, from the owner's side (two lines).
+- What the spec does, from the owner's side (two lines), and its word count against the cap.
 - Each question it waits on, one line each, with its default.
-- What the critic found and what changed (one line).
+- What the critic found and what changed, and what the loss check restored or cut on purpose (one line each).
 - Where it is, and its state.
 - The next step: Matthew answers the questions or lets the defaults stand; then the coordinator freezes it and files each piece as one slice issue (cr1-report's shape, scrubbed). For a spec with privacy-fence or critical pieces, offer "pressure-test this spec" (cr1-review). If the chat is near its limit, say "hand over" (cr1-board).
 

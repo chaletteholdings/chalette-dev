@@ -14,7 +14,18 @@ Words in angle brackets are placeholders. Keep the headings and their numbers ex
 **For <the readers: builders, the coordinator and Matthew>. Date <YYYY-MM-DD>, revised <when> after a critic's review. Base: cr1 main vX.Y.Z (`<short sha>`). Status: <Draft for Matthew's review; nothing sent to the coordinator or builders | Draft, held on Q<n> | Frozen <date>>.**
 ```
 
-**Good:** the header says who it is for, the date, the base pin in exactly the form `Base: cr1 main vX.Y.Z (<short sha>)` (the recheck reads it), and a status that says plainly whether anything has gone to builders yet.
+**Good:** the header says who it is for, the date, the base pin in exactly the form `Base: cr1 main vX.Y.Z (<short sha>)` (the recheck reads it), and a status that says plainly whether anything has gone to builders yet. Once done, it adds "loss-checked against the long draft" and the word count.
+
+```
+## Summary
+
+<One line: what this spec is the contract for.>
+
+1. <One sentence, true on its own, citing the D, Q or ruling it rests on.>
+2. ...
+```
+
+**Good:** at most eight lines and 300 words. Matthew reads only this part, so no line leans on a later section to be true. Each line cites its authority (D12.2, Q4 default, ruling 148).
 
 ```
 <One paragraph: which decision or ruling this spec turns into buildable work, what is in, and what is only outlined for a later release.>
@@ -26,7 +37,7 @@ Read it with <the neighbouring specs>. Where this spec uses something they own, 
 <The standing build rules block, word for word, from references/standing_build_rules.md.>
 ```
 
-**Good:** a builder knows in one paragraph what this spec is for, which other specs to open beside it, and how to read every citation. Code citations use `path/from/repo/root.py:120` or `path/file.py:120-140`; short forms such as a letter plus a line number are not used in new specs, because the recheck cannot follow them.
+**Good:** a builder knows in one paragraph what this spec is for, which other specs to open beside it, and how to read every citation. Code citations use `path/from/repo/root.py:120` or `path/file.py:120-140`. A short key (`H:120`) is used only for a file cited many times, and only when declared once here in a table row, `| H | \`path/from/repo/root.py\` |`, so the recheck can follow it.
 
 ---
 

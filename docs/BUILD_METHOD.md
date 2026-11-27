@@ -50,7 +50,7 @@ The five build skills, all in this plugin:
 | `cr1-start` | "start coordinator", "start builder" (optionally a name), "start reviewer for PR #N", "start architect", "set up this computer", "what can this computer run" | Reads this computer's settings, usage, git, the latest hand-over and the board; takes the lease for a coordinator; loads the role's instructions; says what it picks up first | "where are we" (cr1-board) |
 | `cr1-board` | "where are we", "state board", "update the board", "hand over", "write the handover", "I'm near my limit", "what's on main", "what's on Internal" | Reads and updates the state board; writes the hand-over, ending with the start line for the next chat | "start coordinator" (cr1-start) |
 | `cr1-review` | "review this plan", "pressure-test this spec", "audit this plan", "adversarial review of ..." | Maps, lenses, one skeptic per serious finding, a completeness critic and a scribe; files findings in ledger form | One pull request's review inside a build (cr1-build) |
-| `cr1-spec` | "spec R2", "write the spec for #N", "spec this release", "turn this ruling into a spec" | Writes a spec in the S-form, runs a critic and a revise pass, lists it in its pack's index | "get #N ready" (cr1-desk) |
+| `cr1-spec` | "spec R2", "write the spec for #N", "spec this release", "turn this ruling into a spec" | Writes a spec in the S-form, cuts it to the cap with a summary on top, runs a critic, revises, checks nothing was lost from the long draft, lists it in its pack's index | "get #N ready" (cr1-desk) |
 | `cr1-current` | "record this ruling", "Matthew ruled ...", "recheck the findings", "what's gone stale", "after the release", "close findings for vX" | Numbers rulings and carries them where they bind the same day; runs the pin recheck and flips finding statuses per release | Filing a bug (cr1-report) |
 
 The older skills keep their jobs: `cr1-desk` ("what's pending to build"), `cr1-report` ("report this"), `cr1-test` ("what needs me") and `cr1-scrub` ("scrub this", before anything reaches GitHub). Building one issue is `cr1-build`, inside cr1.
@@ -80,7 +80,7 @@ Merge and release gates in full: cr1 `ISSUES.md` section 10.
 | Step | Who | What comes out, or what must be true | Skill |
 |---|---|---|---|
 | 1. Ruling | Matthew | Numbered, and carried the same day into everything it touches | `cr1-current` |
-| 2. Spec | Architect | S-form, checked by a critic, revised, indexed | `cr1-spec` |
+| 2. Spec | Architect | S-form, a summary on top, within the word cap, checked by a critic, revised, loss-checked against its long draft, indexed | `cr1-spec` |
 | 3. Plan review | Architect | Findings in ledger form, each checked by a skeptic; the decision sheet updated | `cr1-review` |
 | 4. Slices | Coordinator | One piece per builder, with lane, dependencies and acceptance test. A piece that can write the wrong thing, send without Matthew's word, expose information, or stop the Hub or Maintenance gets its own scrubbed `critical` issue | `cr1-desk`, `cr1-report` |
 | 5. Paper rule | Builder, then reviewer | One page before code with matching, decision or privacy logic | |
@@ -112,7 +112,7 @@ Drafts and anything that might carry a client detail live in the private **workr
 
 **D and Q entries.** A D is a reversible design choice the architect makes so work can move; Matthew reverses one with a word. A Q is Matthew's, because it touches a ruling, privacy, a client, money or a critical behaviour: options in a line each, a default, and the stage it is needed by. At a freeze an unanswered Q is built on its default, named as unanswered, and kept open on the board; one with no safe default never goes ahead on silence. An owner ruling beats the sheet; the sheet beats a spec.
 
-**The S-form.** Every spec has these parts, in this order:
+**The S-form.** Every spec opens with a summary of at most eight numbered lines, which is all Matthew needs to read, and stays within a word cap (`cr1-spec` holds the number). Its long first draft is kept beside it, so a loss check can show nothing was dropped in the cut. Then these parts, in this order:
 
 1. Outcome, in one sentence.
 2. Cut from the source: what it leaves out of the release, by id.

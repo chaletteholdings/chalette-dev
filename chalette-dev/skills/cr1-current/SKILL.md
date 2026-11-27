@@ -76,7 +76,7 @@ Read these fresh, right now, not from earlier in the chat:
 
 Then:
 
-- **Number it:** the next number after the highest in the file. Numbers are never reused or restarted. Several answers in one message share one number with letters (12a, 12b), each naming the question it answers.
+- **Number it:** an owner ruling takes the next whole number after the highest in the file. Several answers in one message share one number with letters (12a, 12b), each naming the question it answers. A coordinator's or architect's decision never takes a whole number: it takes the newest owner ruling's number with the next free letter, as `references/ruling_form.md` shows. Numbers and letters are never reused or restarted.
 - **Look for a clash.** If it changes a ruling in force and his words do not say so, ask one question before writing: "This changes ruling N (<one line>). Replace it, or do both stand?" Never decide that yourself.
 - **Look for a sync conflict.** If the workroom shows a second copy of the rulings file with a computer's name added (a sync conflict copy), stop and merge first: entries from both, numbers kept, a duplicated number renumbered with a note at both places.
 
