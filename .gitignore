@@ -12,3 +12,10 @@ __pycache__/
 # Scrub private lists (family surnames, contact first names): per-machine, never committed.
 scrub.local.json
 chalette-dev/config/scrub.local.json
+
+# This computer's settings for cr1-start (which computer, account label, roles, local clone
+# and workroom paths, test slot): per-machine, never committed. The committed
+# config/machine.example.json shows the shape. tests/test_machine_fences.py asserts the
+# local file is ignored and never tracked.
+machine.local.json
+chalette-dev/config/machine.local.json

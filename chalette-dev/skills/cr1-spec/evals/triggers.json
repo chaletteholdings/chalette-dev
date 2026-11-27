@@ -1,0 +1,32 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere. Not yet run.",
+ "skill": "cr1-spec",
+ "should_trigger": [
+  "spec R2",
+  "spec this release",
+  "write the spec for #88",
+  "turn this ruling into a spec",
+  "write a build spec for the reminders panel",
+  "revise the spec for S4",
+  "spec release R5 in the S-form",
+  "draft the S-form spec for the Week page",
+  "turn the ruling we just recorded into a build spec",
+  "write the spec the builders need for #88"
+ ],
+ "should_not_trigger": [
+  "spec it",
+  "report this",
+  "file a bug",
+  "get #88 ready",
+  "review this plan",
+  "pressure-test this spec",
+  "audit this plan",
+  "record this ruling",
+  "what's gone stale",
+  "where are we",
+  "hand over",
+  "start architect",
+  "build #88 (in Claude Code)",
+  "memo on the build plan"
+ ]
+}

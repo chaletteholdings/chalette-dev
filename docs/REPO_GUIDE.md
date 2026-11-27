@@ -58,7 +58,7 @@ The website is plain web pages. Anything that lands on its `main` branch is live
 
 ### chalette-dev: your toolkit
 
-**What is inside.** The `chalette-dev` plugin: the four skills you use (report, test, what's pending, scrub), eleven builder skills you can ignore, and the documents written for you: [TEAM_GUIDE.md](TEAM_GUIDE.md), [POSITIONING_AND_BRAND_SHEET.md](POSITIONING_AND_BRAND_SHEET.md) and this guide.
+**What is inside.** The `chalette-dev` plugin: the four skills you use (report, test, what's pending, scrub), five build skills that run the build itself (two are useful to you: "where are we", and "start reviewer for PR #N" when Matthew asks you to take a review; see [TEAM_GUIDE.md](TEAM_GUIDE.md), "The build skills"), eleven builder skills you can ignore, and the documents written for you: [TEAM_GUIDE.md](TEAM_GUIDE.md), [POSITIONING_AND_BRAND_SHEET.md](POSITIONING_AND_BRAND_SHEET.md) and this guide.
 
 **How it works.** The plugin uses the GitHub command line signed in as you, so everything you post is under your own name. It labels what you file `question` and signs it "Proposed by <your name>, Matthew to confirm."
 

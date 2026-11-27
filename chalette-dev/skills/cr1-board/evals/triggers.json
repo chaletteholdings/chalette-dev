@@ -1,0 +1,36 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere. Not yet run.",
+ "skill": "cr1-board",
+ "should_trigger": [
+  "where are we",
+  "state board",
+  "show me the state board",
+  "update the board",
+  "what's on main",
+  "what's on Internal",
+  "what version is Internal on right now",
+  "hand over",
+  "write the handover",
+  "write the hand-over for the next coordinator",
+  "I'm near my limit",
+  "this account is almost out of usage, wrap this chat up for the next one",
+  "has anyone actually tested v6.12 yet, and what is still in flight"
+ ],
+ "should_not_trigger": [
+  "start coordinator",
+  "start builder office-2",
+  "set up this computer",
+  "what's pending to build",
+  "what needs me",
+  "test #88",
+  "record this ruling",
+  "what's gone stale",
+  "review this plan",
+  "spec R2",
+  "run the battery",
+  "end session",
+  "what's going on",
+  "what's on my plate",
+  "report this"
+ ]
+}

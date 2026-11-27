@@ -1,0 +1,34 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere. Not yet run.",
+ "skill": "cr1-start",
+ "should_trigger": [
+  "start coordinator",
+  "start the coordinator",
+  "start builder",
+  "start builder office-2",
+  "start a builder on this PC",
+  "start reviewer for PR #88",
+  "start a fresh reviewer for PR #88",
+  "start architect",
+  "set up this computer",
+  "what can this computer run",
+  "which roles can this machine take",
+  "I'm opening a new coordinator chat, pick up where the last one left off"
+ ],
+ "should_not_trigger": [
+  "where are we",
+  "hand over",
+  "write the handover",
+  "I'm near my limit",
+  "review this plan",
+  "adversarial review of the spec",
+  "spec R2",
+  "record this ruling",
+  "what's pending to build",
+  "what needs me",
+  "build #88 (in Claude Code)",
+  "run the battery",
+  "set up command room",
+  "let's work"
+ ]
+}

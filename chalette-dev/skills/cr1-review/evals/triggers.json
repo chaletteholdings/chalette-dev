@@ -1,0 +1,29 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere (the owner of each is named in brackets). Not yet run.",
+ "skill": "cr1-review",
+ "should_trigger": [
+  "review this plan",
+  "pressure-test this spec",
+  "audit this plan",
+  "adversarial review of the S1 spec",
+  "quick review of the connector setup spec",
+  "full review of the build plan",
+  "run a standard review on the release plan",
+  "pressure test the version 1 plan before the builders start",
+  "have the team try to break this spec",
+  "check this paper rule before it gets built"
+ ],
+ "should_not_trigger": [
+  "start reviewer for PR #1885 (cr1-start)",
+  "build #88 (cr1-build, which runs its own fresh reviewer)",
+  "spec R2 (cr1-spec)",
+  "write the spec for #1877 (cr1-spec)",
+  "recheck the findings (cr1-current)",
+  "what's gone stale (cr1-current)",
+  "where are we (cr1-board)",
+  "stress test this pricing change (Command Room stress-test)",
+  "convene the board on this hire (Command Room boardroom)",
+  "what needs me (cr1-test)",
+  "scrub this (cr1-scrub)"
+ ]
+}

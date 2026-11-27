@@ -26,7 +26,7 @@ You do not write code here. You report what you see, test what was fixed, and se
 5. **Your own folder.** Test `cr` in your own real Command Room folder (Matthew, 2026-11-01), never a client's. Real meetings and mail are what the fixes have to work on. The test skill tells you to back up before any step that changes or deletes files, and to remove sample entries a test adds. Anything you post still follows the privacy rule below: shapes, never names, tasks or amounts.
 6. **Check it knows you.** Start a new chat and say "what's pending to build". The first line of the reply says who it took you for: "Running as Isabella" or "Running as Erick". If it names someone else, stop and tell it who you are. Your word stands for the rest of that chat.
 
-You do not need to clone this repo or cr1, and you should not create `config/operator.local.json`; that file is Matthew's alone.
+You do not need to clone this repo or cr1 unless Matthew asks you to take a review (see "The build skills" below), and you should not create `config/operator.local.json`; that file is Matthew's alone.
 
 ## The four things you will say
 
@@ -38,6 +38,17 @@ You do not need to clone this repo or cr1, and you should not create `config/ope
 | "scrub this" | Checks a piece of text for client names, personal details and money figures before it goes to GitHub. The other three run it for you; run it yourself on anything you write by hand. |
 
 The plugin carries eleven more skills (the battery, the test suites, the skill builders). Those are for whoever builds. You can ignore them, and they must never be pointed at a real client's folder.
+
+## The build skills
+
+Since v0.10.0 the plugin also carries five skills that run the build: they start a role in a fresh chat, keep the state board, review plans, write specs and keep rulings and findings current. Matthew and the chats that build use them; the method behind them is [BUILD_METHOD.md](BUILD_METHOD.md). Two are useful to you:
+
+| Say | What happens |
+|---|---|
+| "where are we", "state board" | The state in one minute: what is on main and on Internal, how many client repos are on which version, what a person has tested, what is in flight, and the questions waiting on Matthew. It reads the state board issue on cr1 once Matthew has had it filed; until then it answers from live reads and says so. Read it before you test, so you know which build you are on. Say it in a desktop app chat with GitHub, not a web or phone chat. |
+| "start reviewer for PR #N" | Only when Matthew asks you to take a review. It needs two clones on your computer, so first do README Setup steps 1 and 5: clone this repo to `~/repos/chalette-dev`, clone cr1, and switch on cr1's scrub guard. Then say "set up this computer" once, in a fresh Claude Code chat on that computer. |
+
+Rulings stay Matthew's. Never say "Matthew ruled" or "record this ruling" for something he did not decide in his own words; propose it on the issue instead. Ana keeps the tests and this toolkit, so a change to any of these skills goes to her.
 
 ## What you decide, and what goes to Matthew
 
@@ -77,7 +88,7 @@ Nothing about a client, prospect, partner, family member or any real person outs
 
 | What | Where | Who changes it |
 |---|---|---|
-| The product and every issue | `chaletteholdings/cr1` | Builders, by pull request; Matthew merges |
+| The product and every issue | `chaletteholdings/cr1` | Builders, by pull request; the auto-merge gate merges on a review and green checks, and Matthew merges what the gate may not |
 | This toolkit and this guide | `chaletteholdings/chalette-dev` | One change per pull request; Matthew merges |
 | The website | `chaletteholdings/chalette-website` | Isabella proposes by pull request; Matthew merges |
 | The brand (colours, type, logo, copy rules) | The Chalette Design System artifact, linked from the brand sheet | See [POSITIONING_AND_BRAND_SHEET.md](POSITIONING_AND_BRAND_SHEET.md) |

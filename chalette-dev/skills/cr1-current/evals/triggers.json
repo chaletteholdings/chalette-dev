@@ -1,0 +1,28 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere. Not yet run.",
+ "skill": "cr1-current",
+ "should_trigger": [
+  "record this ruling",
+  "Matthew ruled",
+  "Matthew ruled on Q4, write it down",
+  "log that as an owner ruling and update the specs it touches",
+  "recheck the findings",
+  "what's gone stale",
+  "are the review maps still current against main",
+  "after the release",
+  "close findings for v6.20.0",
+  "which findings did the last release close"
+ ],
+ "should_not_trigger": [
+  "turn this ruling into a spec",
+  "spec R2",
+  "review this plan",
+  "where are we",
+  "hand over",
+  "start coordinator",
+  "report this",
+  "what's pending to build",
+  "ship CR plugin",
+  "from now on, never open with pleasantries"
+ ]
+}

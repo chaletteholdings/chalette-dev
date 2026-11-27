@@ -1,5 +1,7 @@
 # cr1 chat prompts for the three-computer setup (2026-11-11)
 
+> **Replaced 2026-11-26 by the cr1-start skill (chalette-dev v0.10.0).** A role now starts from one phrase in a fresh chat: "start coordinator", "start builder", "start reviewer for PR #N" or "start architect". Each role's standing instructions are in [cr1-start/references/](../../chalette-dev/skills/cr1-start/references/), the method every role reads is [BUILD_METHOD.md](../BUILD_METHOD.md), and a chat near its limit says "hand over" (cr1-board) so the next one starts from the line it leaves. The prompts below have drifted: they predate the architect and reviewer roles, the hand-over note and the usage check, and also the auto-merge gate (cr1#1370), the coordinator's releases and promotes to Command Room Internal on a green Mac battery, the builder and reviewer ceiling in force, trains with an integrator, and fix-check rounds. Their "every 5 merges" and "MERGE = yes" lines and their use of cr1#1051 as the live record no longer hold. For the rules in force, read BUILD_METHOD.md and cr1 `ISSUES.md` section 10. Kept for history; do not paste them.
+
 These go with [THREE_COMPUTER_PLAYBOOK.md](THREE_COMPUTER_PLAYBOOK.md). Matthew opens each chat by hand and pastes its prompt after `/loop`. Open the coordinator first.
 
 - **Either PC, one chat only:** the COORDINATOR prompt, with `MACHINE` set to the PC you open it on. If you open a second coordinator by mistake, it notices the first and waits for you to say which one stays.
