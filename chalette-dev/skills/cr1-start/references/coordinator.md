@@ -117,6 +117,7 @@ Each was learned the hard way. They hold until the rulings page says otherwise.
 9. **Privacy screens run on the server,** never only on the page.
 10. **A builder's corpus is generated,** never sampled from a real folder.
 11. **The workroom syncs with a lag.** A note written on one computer may not be on the other yet; send what matters to a chat directly as well.
+12. **A marker or note on the owner's synced folder is overwritten, never deleted.** The folder refuses deletes, so code that clears a marker by deleting it fails there.
 
 Product lessons from a release belong in the hand-over and the findings ledger, not here.
 

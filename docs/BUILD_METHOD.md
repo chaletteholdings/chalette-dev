@@ -129,7 +129,7 @@ Drafts and anything that might carry a client detail live in the private **workr
 
 At its top sits the standing build rules block, word for word from `cr1-spec/references/standing_build_rules.md`: book writes only through the write door; feeds add fields and never reshape or drop one; synthetic files only; scrub before GitHub; a new task, helper or skill meets the battery's house rules.
 
-**The hand-over note.** `cr1-board`'s form (`cr1-board/references/handover_form.md`), in eight parts: the state, read from the clock and the board; the roster by role, computer and account; what is in flight, in order; what is parked and what a next attempt needs; lessons; the rules in force, with today's rulings quoted; usage; and, last, the exact line for the next fresh chat, for example: say "start coordinator".
+**The hand-over note.** `cr1-board`'s form (`cr1-board/references/handover_form.md`), in nine parts: the state, read from the clock and the board; the roster by role, computer and account; what is in flight, in order; what is parked and what a next attempt needs; lessons; the recipes the next chat will need; the rules in force, with today's rulings quoted; usage; and, last, the exact line for the next fresh chat, for example: say "start coordinator".
 
 ## 6. Standing rules, and why
 
@@ -155,9 +155,9 @@ At its top sits the standing build rules block, word for word from `cr1-spec/ref
 
 ## 7. How knowledge stays current
 
-**Pins.** Every map, finding set, spec and review output opens with its base line, `Base: cr1 main vX.Y.Z (<sha>)`, and cites code as `path/to/file.py:123` or `file.py:120-140`. A claim with no commit is a guess.
+**Pins.** Every map, finding set, spec and review output opens with its base line, `Base: cr1 main vX.Y.Z (<sha>)` (the older maps' `Build: cr1 main vX.Y.Z, commit <sha>` reads the same), and cites code as `path/to/file.py:123` or `file.py:120-140`. A map that cites one file hundreds of times may give it a short key (`H:123`), declared once in a table row near its top: `| H | \`command-room/shared/scripts/cockpit_helpers.py\` |`. An undeclared key cannot be rechecked. A claim with no commit is a guess.
 
-**The recheck.** `chalette-dev/skills/cr1-current/scripts/recheck_pins.py` compares each citation between its pinned commit and current main, from git's own diff, and answers: unchanged; changed (the cited lines were touched); moved (only the line numbers shifted, with the new range); or missing (the file is gone). It is exact, so judgment is needed only on "changed".
+**The recheck.** `chalette-dev/skills/cr1-current/scripts/recheck_pins.py` compares each citation between its pinned commit and current main, from git's own diff, and answers: unchanged; changed (the cited lines were touched); moved (only the line numbers shifted, with the new range); or missing (the file is gone). A key that names a file outside the repo (a note, a hand-over) is listed as outside and never checked. It is exact, so judgment is needed only on "changed". On the review maps of 2026-11-26 it was checked line by line against git: every moved and changed row was right.
 
 **Status flips, never rewrites.** A finding's claim is never rewritten. Its status changes, and its evidence grows: open; `fixed in <version> (<sha>)`; `stale at <sha>` (no longer reads the same and needs a fresh look); superseded by another finding; or refuted. A moved citation gets its new range and keeps its status. A changed or missing one is read before its status moves, never flipped on the script's word alone; one that still holds gets "rechecked at <sha>: holds".
 
@@ -186,7 +186,7 @@ Every chat, helper and review agent spends its account's usage: a five-hour wind
 
 **Read usage at every milestone:** when a role starts, before starting any builder or reviewer, after each merge and release cut, before any review, and before a hand-over. Where the app has a usage tool, the role calls it; otherwise it asks Matthew.
 
-The bands and the ceiling are Matthew's rulings, and their one home is the rulings file's "in force now" page; this table shows them as ruled on 2026-11-26.
+Their one home is the rulings file's "in force now" page; this table shows them as they stood on 2026-11-26. The ceiling and the 80 percent band are Matthew's (ruling 148). The 90 percent band is a coordinator decision (147j), reversible. The weekly row is this method's default until he rules.
 
 | Usage of the five-hour window | What runs |
 |---|---|
