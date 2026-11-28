@@ -28,6 +28,8 @@ t("test set: a chat cannot open on a same-chat step", () => assert.ok(validateSt
 t("test set: a repeated id is refused", () => assert.ok(validateSteps([sample[0], sample[1], sample[1]]).some(p => /twice/.test(p))));
 
 const act = (plugin, skill = "people-crm") => `Thought for 4s\nLoaded skill\n${skill} (${plugin})\nRan a command`;
+t("skills: the summary wording is read too, once", () => { const r = skillsIn("Loaded tools, loaded the people-crm (command-room) skill\nLoaded skill\npeople-crm (command-room)"); assert.equal(r.loaded.length, 1); assert.equal(r.loaded[0].skill, "people-crm"); });
+t("score: the version step passes on plain Claude when it names a version", () => assert.equal(scoreStep({ id: "v", version_probe: true, prompt: "{folder} v", checks: { answer_must: ["\\d+\\.\\d+\\.\\d+"] } }, { status: "ok", answer: "You're on 6.12.6. I couldn't check the folder: this chat isn't linked to your computer.", activity: "Ran 2 commands" }, S).verdict, "PASS"));
 t("skills: loaded and failed lines are read", () => { const r = skillsIn("Loaded skill\na-b (command-room)\nCouldn't load skill\nc (cr)"); assert.equal(r.loaded[0].plugin, "command-room"); assert.equal(r.failed[0].skill, "c"); });
 
 const step = { id: "s1", issue: 1, prompt: "{folder} who is Elena", checks: { answer_must: ["Elena"], answer_must_not: ["(?i)traceback"] }, closes: true };

@@ -94,8 +94,12 @@ export function validateSteps(steps) {
 export const toRegex = p => p.startsWith("(?i)") ? new RegExp(p.slice(4), "mi") : new RegExp(p, "m");
 
 // Skills the activity text says were loaded or failed to load, as "name (plugin)".
+// Two wordings seen: "Loaded skill\npeople-crm (command-room)" inside an opened group, and the
+// summary line "Loaded tools, loaded the people-crm (command-room) skill" (from 2026-11-27).
 export function skillsIn(activity) {
-  const loaded = [...activity.matchAll(/Loaded skill\s*\n?\s*([\w:-]+) \(([\w-]+)\)/g)].map(m => ({ skill: m[1], plugin: m[2] }));
+  const seen = new Set();
+  const loaded = [...activity.matchAll(/Loaded skill\s*\n?\s*([\w:-]+) \(([\w-]+)\)/g), ...activity.matchAll(/loaded the ([\w:-]+) \(([\w-]+)\) skill/gi)]
+    .map(m => ({ skill: m[1], plugin: m[2] })).filter(x => { const k = x.skill + "|" + x.plugin; if (seen.has(k)) return false; seen.add(k); return true; });
   const failed = [...activity.matchAll(/Couldn.t load skill\s*\n?\s*([\w:-]+) \(([\w-]+)\)/g)].map(m => ({ skill: m[1], plugin: m[2] }));
   return { loaded, failed };
 }
@@ -124,6 +128,12 @@ export function scoreStep(step, row, settings) {
   const a = row.answer || "", act = row.activity || "";
   const { loaded, failed } = skillsIn(act);
   const answered_by = !act ? "no activity captured" : loaded.length ? loaded.map(x => `${x.skill} (${x.plugin})`).join(", ") : "no skill loaded";
+  // The version step only has to name the release; plain Claude reading the plugin file is fine.
+  if (step.version_probe) {
+    if (row.status !== "ok") return { verdict: "FAIL", why, answered_by };
+    (c.answer_must || []).forEach(p => { if (!toRegex(p).test(a)) why.push("answer lacks /" + p + "/"); });
+    return { verdict: why.length ? "FAIL" : "PASS", why, answered_by };
+  }
   if (!step.same_chat) {
     if (!act) why.push("no activity captured, cannot tell which plugin answered");
     else if (!loaded.length) why.push("plain Claude answered, no Command Room skill");

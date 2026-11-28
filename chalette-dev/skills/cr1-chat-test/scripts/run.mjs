@@ -29,15 +29,53 @@ const STATE = `(()=>{const s=[...document.querySelectorAll('[data-is-streaming]'
   const folder=m.lastIndexOf('Claude wants to use a folder on your computer')>Math.max(m.lastIndexOf('You said:'),0) && !![...document.querySelectorAll('main button')].find(b=>b.innerText.trim().startsWith('Allow for this session'));
   const ni=last?/Needs your input\\s*$/.test(last.innerText.trim()):false;
   const row=last&&last.closest('[data-testid="transcript-row"]');
-  const actions=!!(row&&row.querySelector('[data-testid="message-actions"]'));
+  const actions=!!(row&&row.querySelector('[data-testid="action-bar-retry"]'));
+  const working=!!(row&&row.querySelector('[data-testid="TurnStatusClayMark"]'));
   const rows=!!document.querySelector('[data-testid="transcript-row"]');
   return JSON.stringify({n:s.length,streaming:last?last.getAttribute('data-is-streaming'):null,len:last?last.innerText.length:0,
-    stop:!!document.querySelector('button[aria-label*="Stop" i]'),folder,ni,actions,rows,url:location.href});})()`;
-// Finished = not streaming, no Stop button, length steady for two looks, AND the reply's action
-// bar (copy, retry) is showing. Without the action bar a reply that paused between tool calls
-// read as finished (2026-11-27 live run). If the page has no transcript rows at all, the markup
-// has changed: fall back to the steady-length rule and record it.
-const done = st => st.streaming === "false" && !st.stop && (st.actions || !st.rows);
+    stop:!!document.querySelector('button[aria-label*="Stop" i]'),folder,ni,actions,working,rows,url:location.href});})()`;
+// Finished = not streaming, no Stop button, no working mark, length steady for two looks, AND the
+// reply's retry button is showing. Watched live 2026-11-27: the copy bar shows from the first
+// word, but the retry button appears only once the whole reply is done. Without it, replies that
+// paused between tool calls read as finished. If the page has no transcript rows at all, the
+// markup has changed: fall back to the steady-length rule and record it.
+const done = st => st.streaming === "false" && !st.stop && !st.working && (st.actions || !st.rows);
+
+// Weekly usage, as the page's own banner states it ("You've used 98% of your weekly limit").
+const USAGE = `(()=>{const m=document.body.innerText.match(/used (\\d+)% of your weekly limit/i);return m?Number(m[1]):-1})()`;
+const STOP_AT = Number(S.stop_at_usage_percent || 95);
+
+// Tick this computer in the chat's + > Devices menu, so the chat can reach the folder. Returns
+// "ON" when ticked, or why not. The menu is read by role, not by position, and by textContent:
+// innerText drops letters while the submenu animates in (seen 2026-11-27).
+async function pickDevice(name) {
+  const pos = async sel => JSON.parse(await c.ev(`(()=>{const e=${sel};if(!e)return 'null';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`));
+  const esc = async () => { for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); };
+  // Wait for the page to be ready (a click before it hydrates opens nothing), then open the menu,
+  // trying twice.
+  for (let k = 0; k < 20 && !(await c.ev(`!!document.querySelector('div[contenteditable="true"]')`)); k++) await sleep(500);
+  // No backslashes in page code built from template strings: they get eaten on the way in.
+  const devSel = `[...document.querySelectorAll('[role=menuitem]')].find(x=>x.textContent.includes('Devices'))`;
+  let dev = null;
+  for (let attempt = 0; attempt < 2 && !dev; attempt++) {
+    const plus = await pos(`document.querySelector('[data-testid="chat-input-attach"]')`);
+    if (!plus) return "NO_PLUS_MENU";
+    await c.clickAt(...plus); await sleep(1500);
+    dev = await pos(devSel);
+    if (process.env.CR1_CHAT_TEST_DEBUG) console.log("menu", plus, await c.ev(`JSON.stringify([...document.querySelectorAll('[role=menuitem]')].map(e=>e.textContent))`), devSel);
+    if (!dev) { await esc(); await sleep(800); }
+  }
+  if (!dev) { await esc(); return "NO_DEVICES_ITEM"; }
+  await c.clickAt(...dev); await sleep(1500);
+  const item = `[...document.querySelectorAll('[role=menuitemcheckbox]')].find(x=>[...x.querySelectorAll('*')].some(x=>!x.children.length&&x.textContent.trim()===${JSON.stringify(name)}))`;
+  const info = JSON.parse(await c.ev(`(()=>{const e=${item};return e?JSON.stringify({checked:e.getAttribute('aria-checked'),text:e.textContent.trim()}):'null'})()`));
+  if (!info) { await esc(); return "DEVICE_NOT_LISTED"; }
+  if (/not connected/i.test(info.text)) { await esc(); return "DEVICE_NOT_CONNECTED " + info.text; }
+  if (info.checked !== "true") { await c.clickAt(...await pos(item)); await sleep(1200); }
+  const now = await c.ev(`(()=>{const e=${item};return e?e.getAttribute('aria-checked'):'gone'})()`);
+  await esc(); await sleep(400); await esc(); await sleep(400);
+  return now === "true" || now === "gone" ? "ON" : "DID_NOT_TICK";
+}
 const ANSWER = `(()=>{const s=[...document.querySelectorAll('[data-is-streaming]')];const last=s[s.length-1];return last?last.innerText:''})()`;
 const HUMANCHECK = `/verify you are human|unusual activity|checking your browser/i.test(document.body.innerText.slice(0,3000))`;
 const LIMIT = `(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('[data-is-streaming],[data-testid="user-message"]').forEach(e=>e.remove());return (c.innerText.match(/(you.ve (hit|reached) your[^\\n]{0,60}limit|reached your usage limit|limit (will )?resets?[^\\n]{0,40}|out of (free )?messages)/i)||[''])[0]})()`;
@@ -47,12 +85,18 @@ async function ask(prompt, timeoutS, sameChat) {
   if (!sameChat) await goto("https://claude.ai/new");
   if (await c.ev(SIGNED_OUT)) return { status: "signed_out" };
   if (await c.ev(HUMANCHECK)) return { status: "human_check" };
+  const used = await c.ev(USAGE);
+  if (used >= STOP_AT) return { status: "limit", note: `weekly usage at ${used}% (stop_at_usage_percent ${STOP_AT})` };
+  if (!sameChat && S.device) {
+    const d = await pickDevice(S.device);
+    if (d !== "ON") return { status: "device_not_connected", note: d };
+  }
   const before = JSON.parse(await c.ev(STATE)).n;
   const focused = await c.ev(`(()=>{const e=document.querySelector('div[contenteditable="true"]');if(!e)return false;e.focus();return true})()`);
   if (!focused) return { status: "no_composer" };
   await c.send("Input.insertText", { text: prompt });
   await sleep(600);
-  const clicked = await c.ev(`(()=>{const b=document.querySelector('button[aria-label*="Send"]');if(b&&!b.disabled){b.click();return true}return false})()`);
+  const clicked = await c.ev(`(()=>{const b=document.querySelector('[data-testid="chat-input-send"]')||document.querySelector('button[aria-label*="Send"]');if(b&&!b.disabled){b.click();return true}return false})()`);
   if (!clicked) return { status: "no_send_button" };
   const t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
   let stable = 0, lastLen = -1, st = null, allowed = [], allowNote = null, allowedOnce = false;
@@ -99,7 +143,7 @@ for (let i = 0; i < steps.length; i++) {
   results.push(row); fs.writeFileSync(outFile, JSON.stringify(results, null, 1));
   chainOk = r.status === "ok";
   console.log(s.id, r.status, r.seconds ?? "", (r.note || r.allow_note || "").slice(0, 120));
-  if (["human_check", "limit", "no_composer", "signed_out"].includes(r.status)) { console.log("STOP:", r.status); break; }
+  if (["human_check", "limit", "no_composer", "signed_out", "device_not_connected"].includes(r.status)) { console.log("STOP:", r.status); break; }
   await sleep(2500);
 }
 c.close();

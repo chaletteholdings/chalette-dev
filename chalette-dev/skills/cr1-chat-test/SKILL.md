@@ -36,6 +36,8 @@ The scripts are in `scripts/` beside this file. Node 22 or later, the `gh` comma
 | `port` | Chrome's DevTools port (9333 by habit) |
 | `allow_folder` | The one folder the runner may allow when a chat asks to use a folder. Any other folder, or a request naming two, is refused and the step stops at "needs input". |
 | `folder_label`, `computer_label` | How prompts name the folder and the computer (`{folder_label}`, `{computer}`) |
+| `device` | This computer's name as the chat's + then Devices menu lists it. The runner ticks it in every new chat and stops if it reads "Not connected". |
+| `stop_at_usage_percent` | The run stops before a chat once the page says weekly usage is at or above this (95 by default). |
 | `expect_plugin` | The plugin that must answer, as the activity block names it: `command-room` for Internal |
 | `release`, `release_sha` | The version installed on the chat account and the cr1 commit it was cut from. A fix outside that commit never closes. |
 | `results_dir` | A private folder outside every repo: test sets, raw results, review lists |
@@ -63,7 +65,7 @@ Write tests that change data only for a test folder, never for the owner's real 
 
 ### Step 3: run
 
-`node scripts/run.mjs <set> <results_dir>/<name>_results.json`, in the background: a step takes one to five minutes. It stops by itself on a usage limit, a sign-in page, a human check, or a missing message box, and says which; rerun the same command to resume. One run per chat account at a time, and never while another session drives the same Chrome.
+`node scripts/run.mjs <set> <results_dir>/<name>_results.json`, in the background: a step takes one to five minutes. It stops by itself on a usage limit (or once weekly usage reaches `stop_at_usage_percent`), a sign-in page, a human check, a missing message box, or `device_not_connected` (the computer reads "Not connected" in + then Devices: open the Claude desktop app on it, signed in to the same account), and says which; rerun the same command to resume. One run per chat account at a time, and never while another session drives the same Chrome.
 
 ### Step 4: read the activity
 
