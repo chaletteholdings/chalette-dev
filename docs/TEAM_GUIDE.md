@@ -41,7 +41,7 @@ The plugin carries eleven more skills (the battery, the test suites, the skill b
 
 ## The build skills
 
-Since v0.10.0 the plugin also carries five skills that run the build: they start a role in a fresh chat, keep the state board, review plans, write specs and keep rulings and findings current. Matthew and the chats that build use them; the method behind them is [BUILD_METHOD.md](BUILD_METHOD.md). Two are useful to you:
+Since v0.10.0 the plugin also carries skills that run the build (six since v0.11.0): they start a role in a fresh chat, keep the state board, pass a chat's work on before its context fills, review plans, write specs and keep rulings and findings current. Matthew and the chats that build use them; the method behind them is [BUILD_METHOD.md](BUILD_METHOD.md). Two are useful to you:
 
 | Say | What happens |
 |---|---|

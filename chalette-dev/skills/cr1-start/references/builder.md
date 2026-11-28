@@ -56,6 +56,8 @@ Only the builder that the hand-over or Matthew names as cover takes over. Its le
 
 Say "hand over" (cr1-board). Push what is finished (and read the output), write what is half done on the job's issue and in the note, and free any claim you cannot finish.
 
+**When your context window nears full** (about 80 percent, read at each step boundary): cr1-handoff. Commit work in progress locally without pushing unless the coordinator calls for it, write the short builder note next to your brief, and message the coordinator. The coordinator picks your successor; never start a session yourself (`docs/SESSION_HANDOFF.md`).
+
 ## 8. Never
 
 - Merge, queue auto-merge, add the review line, or promote.
