@@ -43,13 +43,13 @@ export async function connect(port) {
 // ---- Pure functions (also embedded in page scripts by toString, so no outside references) ----
 
 // Which folders a folder request names, and whether it names only the one allowed folder.
-// Accepts C:\x\y, C:/x/y and ~/x/y spellings; compares case-insensitively.
+// Accepts C:\x\y, C:/x/y, /Users/sample/x (a Mac) and ~/x/y spellings; compares case-insensitively.
 export function folderDecision(promptTail, want) {
   const norm = s => s.split(String.fromCharCode(92)).join("/").replace(/\/+$/, "").toLowerCase();
   const w = norm(want);
-  const home = (w.match(/^[a-z]:\/users\/[^/]+\//) || [""])[0];
+  const home = (w.match(/^([a-z]:)?\/users\/[^/]+\//) || [""])[0];
   const lines = promptTail.split("\n").map(s => s.trim()).map(s => (s.startsWith("\u2013") || s.startsWith("-")) ? s.slice(1).trim() : s);
-  const folders = [...new Set(lines.filter(s => /^(~|[A-Za-z]:)[\\/]/.test(s)))];
+  const folders = [...new Set(lines.filter(s => /^(~|[A-Za-z]:)?[\\/][^\s]/.test(s) && !/^\/\//.test(s)))];
   if (!folders.length) return { ok: false, why: "NO_FOLDER_NAMED", folders };
   const same = f => { const n = norm(f); return n === w || (home && n.startsWith("~/") && home + n.slice(2) === w); };
   if (!folders.every(same)) return { ok: false, why: "OTHER_FOLDER", folders };

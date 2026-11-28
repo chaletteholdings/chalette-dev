@@ -14,7 +14,10 @@ line(major >= 22, "Node 22 or later", process.versions.node);
 let S = null;
 try { S = loadSettings(); line(true, "settings file"); } catch (e) { line(false, "settings file", e.message); }
 if (S) {
-  line(fs.existsSync(S.allow_folder), "the allowed folder exists on this computer");
+  // The chat's device can be another computer (a Mac reached through + then Devices); then the
+  // folder is not on this one and the run cannot check it from here.
+  if (fs.existsSync(S.allow_folder)) line(true, "the allowed folder exists on this computer");
+  else console.log(`note the allowed folder is not on this computer: fine only if it is on the chat's device (${S.device || "no device set"})`);
   try { fs.mkdirSync(S.results_dir, { recursive: true }); line(true, "results folder"); } catch (e) { line(false, "results folder", e.message); }
   line(!!S.scrub_terms && fs.existsSync(S.scrub_terms), "scrub terms file (needed to post closing comments)", S.scrub_terms ? "" : "not set");
   let pages = null;

@@ -18,6 +18,10 @@ t("folder: a second folder beside it is refused", () => assert.equal(folderDecis
 t("folder: a request naming nothing is refused", () => assert.equal(folderDecision("Claude wants to use a folder\nAllow", S.allow_folder).why, "NO_FOLDER_NAMED"));
 t("folder: the function survives being sent to the page as text", () => { const f = eval("(" + folderDecision.toString() + ")"); assert.equal(f("x\n~/Test Brains/Juniper\n", S.allow_folder).ok, true); });
 
+const MAC = "/Users/sample/Test Brains/Juniper";
+t("folder: a Mac path is allowed", () => assert.equal(folderDecision("Claude wants to use a folder on your computer\n/Users/sample/Test Brains/Juniper\nAllow", MAC).ok, true));
+t("folder: the home shorthand works on a Mac", () => assert.equal(folderDecision("x\n~/Test Brains/Juniper\n", MAC).ok, true));
+t("folder: a Mac parent folder is refused", () => assert.equal(folderDecision("x\n/Users/sample\n", MAC).why, "OTHER_FOLDER"));
 t("prompt: placeholders are filled", () => assert.equal(fillPrompt("{folder_label} on {computer}: {folder}.", S), "Juniper on my test computer: C:\\Users\\sample\\Test Brains\\Juniper."));
 
 const sample = JSON.parse(fs.readFileSync(path.join(HERE, "..", "samples", "sample_set.json"), "utf8"));
