@@ -2,6 +2,20 @@
 
 (Release history before v0.3.0 is at the bottom of this file, moved out of `plugin.json` on 2026-10-24.)
 
+## v0.12.1 (2026-11-27): cr1-chat-test never approves a permission request
+
+Found on the first runs against a real seat, the evening v0.12.0 merged.
+
+- **The script no longer clicks "Allow for this session".** v0.12.0 approved a chat's folder request by itself when the request named the one allowed folder. Approving a permission request is the person's to do, so that click is removed: the step stops as `needs_input` and its note says which folder was asked for and whether it is the expected one. `wait_for_person_s` (new, 0 by default) lets a step wait for a person at the screen to approve. The click never fired in any run: no chat had reached a folder request before it was removed.
+- **Send uses a real mouse click and checks the message left the box,** with one retry and a `not_sent` stop. A scripted click on the send button did nothing on one account.
+- **The message box is emptied before a prompt is typed.** An unsent draft left by a stopped step was sent together with the next prompt, doubling it.
+- **The page is given time to settle** before anything is read or clicked: the usage banner loads late and moves the message box, so a click landed on nothing and the usage read missed the banner. Preflight gains a weekly-usage line.
+- **Verified on a real seat:** one version question on the owner's account, linked to its computer. The message sent, the chat asked for the expected folder (the note read EXPECTED_FOLDER with the path), and the script stopped there without clicking. Self-test 54 checks; `pytest tests/` passes.
+- **`project_url` (new, optional):** fresh chats start inside a claude.ai project. Tried as a route to standing folder access and it is not one: a chat started in a project with the folder attached still asked for the folder in 4 of 5 tries, and in the fifth it ran without the folder and said so. The request offers only "Allow for this session". With `project_url` set, a prompt need not carry the `{folder}` line.
+- **Time spent waiting for a person no longer counts against a step's time limit.** Two steps timed out while the request was still waiting to be approved.
+- **The run now stops at 97% of weekly usage by default** (was 95), on the owner's ruling of 2026-11-28.
+- **Known and not fixed here:** a minimised test browser makes clicks miss; restore the window first. An account in Manual permission mode will ask for more than the folder, and the script stops at each request.
+
 ## v0.12.0 (2026-11-27): cr1-chat-test, acceptance tests in a browser chat (#40)
 
 Matthew asked for the browser test runner of 2026-11-20 and 2026-11-21 to become a skill, and ruled the same day that the tests run on Command Room Internal, clear passes close on their own, and anything that needs a person's eyes is surfaced instead.
