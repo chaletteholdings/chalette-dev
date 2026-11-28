@@ -2,6 +2,11 @@
 
 (Release history before v0.3.0 is at the bottom of this file, moved out of `plugin.json` on 2026-10-24.)
 
+## v0.10.1 (2026-11-27): a proposal for Claude running UAT for a team member
+
+- **docs/AGENT_UAT_PROPOSAL.md (new), proposal only:** Erick's rules from a day of Claude running acceptance tests on his seat (browser, Update now, the book's own records, results posted to cr1). Erick signs off only on what goes outward (privacy counts as outward) and on partial passes; Claude closes other full passes with the evidence in the issue. It sets each rule against cr1-test as it stands, says where they disagree (team members never close, 3 runs with a test log, the existing `ready to close` and `blocked` labels), suggests how to fold it in, and asks Matthew four questions. Nothing in cr1-test changes until he decides.
+- **Verified:** the new file and this entry scan clean with cr1-scrub against a real book's names. `pytest tests/` was not run locally (no pytest on this computer); the toolkit-guard check runs it on this pull request. No skill text changed.
+
 ## v0.10.0 (2026-11-27): the build method and five build skills
 
 Matthew asked for the way Command Room is built to become skills, with the easiest setup for him: no start prompt written by hand for any chat, and what we know kept current over time. Until now each role's start prompt was written by hand per chat, and the Nov 11 prompts in the repo had drifted from how the build runs.
