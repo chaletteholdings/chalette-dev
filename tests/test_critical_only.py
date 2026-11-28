@@ -15,7 +15,8 @@ SKILLS = ROOT / "chalette-dev" / "skills"
 
 FOUR_TESTS = ("Wrong write or data loss", "Send without the owner's word", "information exposed",
               "Hub or Maintenance stops")
-THE_QUESTION = "This does not meet the four tests. File it anyway, or drop it?"
+# Three weights since 2026-11-27 (cr1#1911): build it (normal), keep it for later (backlog), or drop it.
+THE_QUESTION = "This does not meet the four tests. Build it, keep it for later, or drop it?"
 
 
 def _skill(name):
@@ -30,7 +31,7 @@ def _triggers(name):
 
 def test_report_judges_every_report_against_the_four_tests():
     text = _skill("cr1-report")
-    judge = text[text.index("## 1a. Critical or backlog"):text.index("## 2. Gather")]
+    judge = text[text.index("## 1a. Critical, normal or backlog"):text.index("## 2. Gather")]
     for name in FOUR_TESTS:
         assert name in judge, name
     assert "label `critical`" in judge
@@ -40,10 +41,10 @@ def test_report_judges_every_report_against_the_four_tests():
 
 def test_report_asks_one_question_only_outside_the_rule():
     text = _skill("cr1-report")
-    judge = text[text.index("## 1a. Critical or backlog"):text.index("## 2. Gather")]
+    judge = text[text.index("## 1a. Critical, normal or backlog"):text.index("## 2. Gather")]
     assert THE_QUESTION in judge
     assert "label `backlog`" in judge and "no milestone" in judge
-    assert "Never both labels" in judge
+    assert "Exactly one of the three labels" in judge
 
 
 def test_report_files_the_labels_it_decided():

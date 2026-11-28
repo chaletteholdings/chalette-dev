@@ -33,7 +33,7 @@ Say who in one line in the first reply ("Running as Matthew, from the GitHub acc
 - One problem or one feature per issue. If the chat shows two, file two issues and link them.
 - Ask only if it truly could be either. Otherwise decide and say which in the confirmation line.
 
-## 1a. Critical or backlog (owner ruling, 2026-11-06)
+## 1a. Critical, normal or backlog (owner rulings, 2026-11-06 and 2026-11-27)
 
 The tracker keeps only critical tickets, and a merged fix is tested by use (`ISSUES.md` section 7). So every report is judged at filing, from the chat, against the four tests. Decide it yourself from what the chat shows; ask about it only in the one case below.
 
@@ -45,9 +45,9 @@ The tracker keeps only critical tickets, and a merged fix is tested by use (`ISS
 A feature request meets a test only when what it asks for is one of the four (a guard against a wrong write, a confirmation before a send). Wanting something is not critical by itself.
 
 - **Meets one or more: critical.** Add the label `critical` and put one line at the top of the body naming the test, in the form `**Critical:** can close the wrong commitment` (test 1), `**Critical:** can draft to the wrong person` (test 2), `**Critical:** can put a client name in a log` (test 3), `**Critical:** can stop Maintenance` (test 4). Ask nothing about it. Name the test in the confirmation line in section 6, and go on.
-- **Meets none: backlog, on the owner's word only.** Ask one question before anything is filed, in these words: "This does not meet the four tests. File it anyway, or drop it?" That question replaces "File it?" in section 6. On "file it", add the label `backlog`, give it no milestone, and put the line `**Backlog:** meets none of the four tests; filed on <who>'s word.` at the top of the body. On "drop it", post nothing and say in one line what was dropped, so it can be refiled from use with "report this" if it comes back.
+- **Meets none: normal or backlog, on the owner's word** (three weights, owner ruling 2026-11-27, cr1#1911; `ISSUES.md` Labels). Ask one question before anything is filed, in these words: "This does not meet the four tests. Build it, keep it for later, or drop it?" That question replaces "File it?" in section 6. On "build it", add the label `normal` and put the line `**Normal:** meets none of the four tests; to be built.` at the top of the body: it closes on its code test when its fix merges. On "keep it for later" (or "file it"), add the label `backlog`, give it no milestone, and put the line `**Backlog:** meets none of the four tests; filed on <who>'s word.` at the top of the body. On "drop it", post nothing and say in one line what was dropped, so it can be refiled from use with "report this" if it comes back.
 - **Unsure** (the chat shows the symptom but not whether it writes, sends or exposes): treat it as critical, name the test it would meet, and add "judged on <the evidence>" to the Critical line. A wrong `backlog` hides a real risk; a wrong `critical` costs one test. Matthew moves it with one word if he disagrees.
-- Never both labels, and never `critical` without the line that names the test. A comment on an existing issue (section 3) judges the same way: if the issue has neither label, add the one that fits, with its line, in the comment.
+- Exactly one of the three labels, never two, and never `critical` without the line that names the test. An issue with no weight label is read as not judged yet, never as not critical. A comment on an existing issue (section 3) judges the same way: if the issue has neither label, add the one that fits, with its line, in the comment.
 
 ## 2. Gather (without asking Matthew for what you can see)
 
@@ -63,6 +63,26 @@ A feature request meets a test only when what it asks for is one of the four (a 
   - **S2:** broken, but there is a workaround.
   - **S3:** annoying, slow or cosmetic.
   Severity goes in the body. Priority is Matthew's call. Severity and the four tests are different questions: an S1 that blocks work is still `backlog` when it writes, sends and exposes nothing, and an S3 that quietly closes the wrong commitment is `critical`.
+
+## 2a. Nothing a builder needs is left out (owner ruling, 2026-11-27, cr1#1911)
+
+A builder stops on an issue with no steps or no acceptance check (cr1-build check 1). So before the draft is shown, every field below is either filled or asked for. This is the one form for every issue, whoever files it: a person saying "report this", a build or review chat, a tester who found something while testing (`found-in-uat`), or the chat tester.
+
+| Field | Filled by | If the chat does not show it |
+|---|---|---|
+| What happened, expected, actual with the exact error | Claude, from the chat | ask once |
+| Steps to reproduce | Claude, from the chat log | ask once; write "not reproduced" if nobody re-ran it |
+| Where: version, seat, chat or scheduled task, test or real folder | Claude, from the installed plugin | write "unknown" |
+| Acceptance check | Claude drafts it, the person confirms it | must be confirmed before filing |
+| Tested by | Claude proposes it from the acceptance check | see below |
+| Weight and the test it meets | Claude, section 1a | section 1a's one question |
+| Trigger prompt and likely area | Claude, marked as a guess | write "unknown" |
+| Chat log | Claude | required |
+| Screenshot, for anything visual | the person | file it with `needs evidence` |
+
+- **Ask whoever is running this,** Matthew or Erick, one plain question for each required field the chat does not show, all in one message, before the draft. Do not ask for anything you can read yourself.
+- **Still missing after asking:** file it anyway, add the label `needs evidence`, and put a `**Missing:**` line at the top of the body naming each field still owed. Never invent a step, an error or an acceptance check to fill the form.
+- **Tested by.** Add the line `**Tested by:** code test` to a `normal` or `backlog` issue. On a `critical` issue name how its acceptance check can be shown, and add the matching label: `test: chat` (a typed prompt, its answer and the book's record show it), `test: page` (it needs the Hub page pressed), or `test: person` (judged by eye, or a scheduled run firing on its own). When unsure between two, choose the one nearer a person.
 
 ## 3. Check for an existing issue
 
@@ -93,6 +113,7 @@ Title: `[Area] what fails, in plain words` for a bug, `[Area] what the owner can
 **Last worked:** <version or unknown> · **First broke:** <version or unknown>
 **Reproduced?** seen once by Matthew / seen N times / not yet reproduced
 **Acceptance check:** what will be true when this is fixed
+**Tested by:** code test / chat / page / person (section 2a)
 
 **For whoever fixes it**
 - **Trigger:** the exact prompt, and the folder state it ran on (test or real, attached or connector)
@@ -124,6 +145,7 @@ Chat log rules: one line per turn, high level. What was typed (verbatim), what C
 **Outcome:** what Matthew can do afterwards that he cannot do now
 **Why:** the moment it came up (by shape, no names) and what it costs today
 **Acceptance check:** how we will know it works (observable steps)
+**Tested by:** code test / chat / page / person (section 2a)
 **Priority:** now / next / later, and why
 **Not asking for:** limits, so the scope stays small
 **Related:** #N
@@ -155,7 +177,7 @@ Run the scrub (cr1-scrub, section S below) on the title, body and chat log. Repl
 
 ## 6. Confirm, then file
 
-Show Matthew the title plus three lines (what it is, impact or outcome, labels with the test it met or "backlog") and ask "File it?". For a report that met none of the four tests, section 1a's question ("This does not meet the four tests. File it anyway, or drop it?") is that confirmation; do not ask twice. On yes:
+Show Matthew the title plus three lines (what it is, impact or outcome, labels with the test it met, or "normal" or "backlog") and ask "File it?". For a report that met none of the four tests, section 1a's question ("This does not meet the four tests. Build it, keep it for later, or drop it?") is that confirmation; do not ask twice. On yes:
 
 ```
 gh api repos/chaletteholdings/cr1/issues -f title="<title>" -F body=@<scratch>/issue.md -f "labels[]=bug" -f "labels[]=critical" -q .html_url

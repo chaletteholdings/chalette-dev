@@ -2,6 +2,18 @@
 
 (Release history before v0.3.0 is at the bottom of this file, moved out of `plugin.json` on 2026-10-24.)
 
+## v0.11.1 (2026-11-27): the testing rulings in cr1-report and cr1-test (cr1#1911)
+
+Matthew's rulings of 2026-11-27, made with Erick, are written in cr1's `ISSUES.md` (cr1#1911). This carries them into the two skills that file and test.
+
+- **cr1-report, three weights (section 1a):** an issue that meets none of the four tests is `normal` (to be built; closes on its code test when its fix merges) or `backlog` (kept for later), on the owner's word. The one question is now "Build it, keep it for later, or drop it?". An issue with no weight label is read as not judged, never as not critical.
+- **cr1-report, section 2a (new), "Nothing a builder needs is left out":** one list of required fields for every filer. Claude fills what the chat shows and asks Matthew or Erick one question for each field it does not, in one message. What is still missing is named on a `**Missing:**` line and the issue gets `needs evidence`. Both bodies gain a `**Tested by:**` line; a critical issue also gets `test: chat`, `test: page` or `test: person`.
+- **cr1-test, "Rulings of 2026-11-27" (new, read first):** tests that close run on Command Room Internal; one bar for a pass for a script, Claude at the page, Erick and Matthew; the book's own record is read after a test that writes, and Matthew and Erick each get a Slack message saying what was written; the only thing a test may send is a message between the two of them; a partial or flaky result gets `needs review`.
+- **cr1-test, "what needs me":** lists only what needs a person: `needs review` issues assigned to them, `test: person` issues ready on Internal, and, until every issue has a `test:` label, critical fixes with no test lane yet.
+- **cr1-test, Erick's clean pass:** the "nothing outward, nothing private" limit is loosened to "sends stay between Matthew and Erick": he may close a fix that sends or touches privacy when every send in the test went between the two of them and no hidden name was written into a real book to test it.
+- **tests:** `test_critical_only.py` and `test_signoff.py` pin the new question, the three weights and the loosened limit.
+- **Verified:** `pytest tests/` 256 passed on the office PC. The diff scans clean with cr1-scrub. No chat has run the changed skills yet.
+
 ## v0.11.0 (2026-11-27): hand a chat on before its context fills
 
 On 2026-11-27 a coordinator neared a full context window mid-build and handed over to the next coordinator by hand: a handover file with dated Update sections, and a starting prompt for its successor. This makes that the standard flow, for coordinators in full and for builders in a lighter form.
