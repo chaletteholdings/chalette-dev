@@ -24,8 +24,8 @@ TOOLKIT = ["battery", "bug-regression-suite", "synthetic-workspace-runtime-test"
            "cr-skill-builder", "skill-creator", "skill-generator", "regenerate-skill",
            "preview-command-room-widget"]
 
-# The five build-method skills (v0.10.0): how Command Room gets built, one role per chat.
-BUILD = ["cr1-start", "cr1-board", "cr1-review", "cr1-spec", "cr1-current"]
+# The build-method skills (v0.10.0, cr1-handoff v0.11.0): how Command Room gets built, one role per chat.
+BUILD = ["cr1-start", "cr1-board", "cr1-handoff", "cr1-review", "cr1-spec", "cr1-current"]
 
 
 def test_every_skill_is_listed_here():
@@ -80,7 +80,7 @@ def test_house_style(name):
 
 def _build_method_texts():
     root = SKILLS.parent.parent
-    files = [root / "docs" / "BUILD_METHOD.md"]
+    files = [root / "docs" / "BUILD_METHOD.md", root / "docs" / "SESSION_HANDOFF.md"]
     files += [f for s in BUILD for f in sorted((SKILLS / s).rglob("*.md"))]
     return files
 

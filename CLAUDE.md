@@ -1,6 +1,6 @@
 # chalette-dev: working on the Command Room 1 dev skills
 
-This repo holds the Command Room 1 dev toolkit for the owner and the team (`chaletteholdings/cr1`): the four team skills (cr1-report, cr1-scrub, cr1-test, cr1-desk), the five build skills (cr1-start, cr1-board, cr1-review, cr1-spec, cr1-current) and the method they read (`docs/BUILD_METHOD.md`), the battery and its suites, and the skill-building tools. Contractors run the toolkit on synthetic fixtures only. Read `README.md` first.
+This repo holds the Command Room 1 dev toolkit for the owner and the team (`chaletteholdings/cr1`): the four team skills (cr1-report, cr1-scrub, cr1-test, cr1-desk), the six build skills (cr1-start, cr1-board, cr1-handoff, cr1-review, cr1-spec, cr1-current) and the method they read (`docs/BUILD_METHOD.md`, with the context hand-off in `docs/SESSION_HANDOFF.md`), the battery and its suites, and the skill-building tools. Contractors run the toolkit on synthetic fixtures only. Read `README.md` first.
 
 ## Rules
 

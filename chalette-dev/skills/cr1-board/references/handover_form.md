@@ -34,6 +34,8 @@ Every chat this one knew of, idle and stopped ones included.
 |---|---|---|---|---|---|---|
 | <builder> | <office-2> | <office-pc> | <work> | <local message by name / Remote Control / session id> | <working on #n / idle / stopped / not answered> | `<sha>` at <HH:MM>, from its own push output |
 
+A chat that can be reached only through another chat says so in "Reach it by" ("only through <chat>, which forwards word for word").
+
 Account windows: <which account resets when>, or None known.
 
 ## 3. In flight, in the order the next chat should take it
@@ -41,6 +43,12 @@ Account windows: <which account resets when>, or None known.
 | # | What | Who | Branch and head | State | Next step | Waits on |
 |---|---|---|---|---|---|---|
 | 1 | <issue, PR or train> | <name> | `<branch>` at `<sha>` | <status word> | <one line, specific enough to act on without asking> | <a check, a person, a ruling, or nothing> |
+
+Open pull requests, and the gates each still needs:
+
+| PR | Head | Gates passed | Gates still needed | Review line in |
+|---|---|---|---|---|
+| #<n> | `<sha>` | <quick check, gate 9, ...> | <gate, or None> | <yes only when every gate has passed; otherwise "no, waits on <gate>"> |
 
 ## 4. Parked
 
@@ -78,6 +86,10 @@ Decisions this chat made today (reversible, never owner rulings):
 
 Or: "Not read: no usage tool in this chat" (with Matthew's figure if he gave one).
 
+## Updates
+
+Only when the chat keeps running after the note is written: from about 70 percent context, the coordinator appends one dated Update here at each milestone (a merge, a release, a gate result), newest last, in the form in `docs/SESSION_HANDOFF.md` (cr1-handoff). Each Update says only what changed. None yet is "None."
+
 ## 9. Start the next chat
 
 Open a fresh chat on <computer>, signed in as <account label>, in the cr1 folder, and say:
@@ -101,7 +113,7 @@ _No client, personal or money information._
 3. **A next step is specific.** "Merge #n on green, after re-checking its head is `<sha>`", not "continue #n". The next chat should never need to ask what was meant.
 4. **Done needs evidence.** A merge has its sha, a battery its run id, a promote its Internal commit and fleet check count, a test a person's pass comment.
 5. **Quote today's owner rulings in his words,** with the time. Never summarise one into a ruling he did not make. Mark every decision this chat made as reversible.
-6. **One file per hand-over, rewritten in place.** While the chat keeps going, update "Last updated" and the sections; never append a second "Next" or a second hand-over to the end. Mark FINAL when the chat stops.
+6. **One file per hand-over, kept in place.** While the chat keeps going, update "Last updated" and add a dated Update under "Updates" at each milestone (cr1-handoff, `docs/SESSION_HANDOFF.md`); never append a second "Next", a second start line or a second hand-over. Section 9 stays last. Mark FINAL when the chat stops.
 7. **Point, do not copy.** Rules are pointers to their one home. Numbers are the board's; this note cites them with the time read.
 8. **Private but clean.** Session ids, computer names and account labels belong here, because the note never leaves the workroom. Client, personal and money information stays out, because hand-over lines get copied into GitHub comments.
 9. **The start line comes last,** in the chat as well as the note: the exact cr1-start phrase (`start coordinator`, `start builder <name>`, `start reviewer for PR #<n>`, `start architect`), the computer and the account.
