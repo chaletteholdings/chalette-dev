@@ -29,6 +29,8 @@ t("test set: the shipped sample is valid", () => assert.deepEqual(validateSteps(
 t("test set: a real path in a prompt is refused", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "Work in C:\\Users\\sample\\x. hi" }]).some(p => /real path/.test(p))));
 t("test set: the version step must come first", () => assert.ok(validateSteps(sample.slice(1)).some(p => /version step/.test(p))));
 t("test set: a chat cannot open on a same-chat step", () => assert.ok(validateSteps([{ ...sample[0], same_chat: true }]).some(p => /first step/.test(p))));
+t("test set: a new chat must name the folder", () => assert.ok(validateSteps([{ ...sample[0], prompt: "which version" }]).some(p => /name the folder/.test(p))));
+t("test set: inside a project the folder line is not required", () => assert.deepEqual(validateSteps([{ ...sample[0], prompt: "which version" }], { project_url: "https://claude.ai/project/sample" }), []));
 t("test set: a repeated id is refused", () => assert.ok(validateSteps([sample[0], sample[1], sample[1]]).some(p => /twice/.test(p))));
 
 const act = (plugin, skill = "people-crm") => `Thought for 4s\nLoaded skill\n${skill} (${plugin})\nRan a command`;

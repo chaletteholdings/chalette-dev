@@ -127,7 +127,8 @@ export function validateSteps(steps, settings = {}) {
     if (s.version_probe && s.issue) bad.push(`${at}: the version step belongs to no issue`);
     if (!s.version_probe && (!s.issue || ![].concat(s.issue).every(n => Number.isInteger(n)))) bad.push(`${at}: issue must be a cr1 issue number or a list of them`);
     if (s.same_chat && i === 0) bad.push(`${at}: the first step cannot continue a chat`);
-    if (!s.same_chat && !/\{folder\}/.test(s.prompt || "")) bad.push(`${at}: a new chat must name the folder with {folder}`);
+    // A chat started inside a project that holds the folder (settings: project_url) need not name it.
+    if (!settings.project_url && !s.same_chat && !/\{folder\}/.test(s.prompt || "")) bad.push(`${at}: a new chat must name the folder with {folder}`);
     if (/[A-Za-z]:\\|~[\\/]|\/Users\//.test(s.prompt || "")) bad.push(`${at}: write {folder}, not a real path`);
     // Owner ruling 2026-11-27: the only thing a test may send is a message between the owner and the team's tester.
     for (const m of (s.prompt || "").match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []) if (!allowed.includes(m.toLowerCase())) bad.push(`${at}: names an address that is not a test recipient`);

@@ -10,7 +10,9 @@ Found on the first runs against a real seat, the evening v0.12.0 merged.
 - **Send uses a real mouse click and checks the message left the box,** with one retry and a `not_sent` stop. A scripted click on the send button did nothing on one account.
 - **The message box is emptied before a prompt is typed.** An unsent draft left by a stopped step was sent together with the next prompt, doubling it.
 - **The page is given time to settle** before anything is read or clicked: the usage banner loads late and moves the message box, so a click landed on nothing and the usage read missed the banner. Preflight gains a weekly-usage line.
-- **Verified on a real seat:** one version question on the owner's account, linked to its computer. The message sent, the chat asked for the expected folder (the note read EXPECTED_FOLDER with the path), and the script stopped there without clicking. Self-test 52 checks; `pytest tests/` passes.
+- **Verified on a real seat:** one version question on the owner's account, linked to its computer. The message sent, the chat asked for the expected folder (the note read EXPECTED_FOLDER with the path), and the script stopped there without clicking. Self-test 54 checks; `pytest tests/` passes.
+- **`project_url` (new, optional):** fresh chats start inside a claude.ai project. Tried as a route to standing folder access and it is not one: a chat started in a project with the folder attached still asked for the folder in 4 of 5 tries, and in the fifth it ran without the folder and said so. The request offers only "Allow for this session". With `project_url` set, a prompt need not carry the `{folder}` line.
+- **Time spent waiting for a person no longer counts against a step's time limit.** Two steps timed out while the request was still waiting to be approved.
 - **Known and not fixed here:** a minimised test browser makes clicks miss; restore the window first. An account in Manual permission mode will ask for more than the folder, and the script stops at each request.
 
 ## v0.12.0 (2026-11-27): cr1-chat-test, acceptance tests in a browser chat (#40)

@@ -8,6 +8,9 @@ import { loadSettings, connect, sleep, folderDecision, fillPrompt, validateSteps
 
 const S = loadSettings();
 const S_ALLOW = S.allow_folder;
+// Where a fresh chat starts. A project the person has given the folder to (settings: project_url)
+// starts chats that already hold the folder, so no folder request waits for a click.
+const NEW_URL = S.project_url || "https://claude.ai/new";
 const [stepsFile, outFile] = process.argv.slice(2);
 if (!stepsFile || !outFile) { console.log("usage: node run.mjs <steps.json> <results.json>"); process.exit(2); }
 const steps = JSON.parse(fs.readFileSync(stepsFile, "utf8"));
@@ -52,7 +55,7 @@ const LIMIT = `(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('[
 const SIGNED_OUT = `/\\/login|\\/signup/.test(location.pathname)`;
 
 async function ask(prompt, timeoutS, sameChat) {
-  if (!sameChat) { await goto("https://claude.ai/new"); await settle(c); }
+  if (!sameChat) { await goto(NEW_URL); await settle(c); }
   if (await c.ev(SIGNED_OUT)) return { status: "signed_out" };
   if (await c.ev(HUMANCHECK)) return { status: "human_check" };
   const used = await c.ev(USAGE);
@@ -79,18 +82,19 @@ async function ask(prompt, timeoutS, sameChat) {
   // A scripted .click() on the send button did nothing on one account (2026-11-27), so use a real
   // mouse click, then check the message left the box; one retry.
   const sendPos = `(()=>{const b=document.querySelector('[data-testid="chat-input-send"]')||document.querySelector('button[aria-label*="Send"]');if(!b||b.disabled)return 'null';const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`;
-  const userBefore = await c.ev(`document.querySelectorAll('[data-testid="user-message"]').length`), newChat = !sameChat;
+  const userBefore = await c.ev(`document.querySelectorAll('[data-testid="user-message"]').length`), newChat = !sameChat, startPath = await c.ev("location.pathname");
   let went = false;
   for (let attempt = 0; attempt < 2 && !went; attempt++) {
     const p = JSON.parse(await c.ev(sendPos));
     if (!p) return { status: "no_send_button" };
     await c.clickAt(p[0], p[1]);
-    for (let k = 0; k < 8 && !went; k++) { await sleep(1000); went = await c.ev(`(()=>document.querySelectorAll('[data-testid="user-message"]').length>${userBefore}||(${newChat}&&!location.pathname.endsWith('/new')))()`); }
+    for (let k = 0; k < 8 && !went; k++) { await sleep(1000); went = await c.ev(`(()=>document.querySelectorAll('[data-testid="user-message"]').length>${userBefore}||(${newChat}&&location.pathname!==${JSON.stringify(startPath)}))()`); }
   }
   if (!went) return { status: "not_sent", note: "the message stayed in the box after two clicks on send" };
   const t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
-  let stable = 0, lastLen = -1, st = null, approvedByPerson = [], allowNote = null, waitedFrom = 0;
-  while (secs() < timeoutS) {
+  let stable = 0, lastLen = -1, st = null, approvedByPerson = [], allowNote = null, waitedFrom = 0, waited = 0;
+  // Time spent waiting for a person does not count against the step's own time limit.
+  while (secs() - waited - (allowNote ? secs() - waitedFrom : 0) < timeoutS) {
     await sleep(2000);
     st = JSON.parse(await c.ev(STATE));
     if (st.folder || st.ni) {
@@ -100,7 +104,7 @@ async function ask(prompt, timeoutS, sameChat) {
       if (secs() - waitedFrom < Number(S.wait_for_person_s || 0)) continue;
       break;
     }
-    if (allowNote) { approvedByPerson.push(secs()); allowNote = null; stable = 0; lastLen = -1; }
+    if (allowNote) { approvedByPerson.push(secs()); waited += secs() - waitedFrom; allowNote = null; stable = 0; lastLen = -1; }
     if (st.n > before && done(st)) { stable = st.len === lastLen ? stable + 1 : 0; if (stable >= 2 && st.len > 0) break; }
     lastLen = st.len;
     const lim = await c.ev(LIMIT); if (lim) return { status: "limit", note: lim, seconds: secs() };
