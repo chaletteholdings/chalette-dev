@@ -12,6 +12,8 @@ __pycache__/
 # Scrub private lists (family surnames, contact first names): per-machine, never committed.
 scrub.local.json
 chalette-dev/config/scrub.local.json
+# Hand-made backups of that private list are private too.
+scrub.local.json.bak*
 
 # This computer's settings for cr1-start (which computer, account label, roles, local clone
 # and workroom paths, test slot): per-machine, never committed. The committed
@@ -19,3 +21,9 @@ chalette-dev/config/scrub.local.json
 # local file is ignored and never tracked.
 machine.local.json
 chalette-dev/config/machine.local.json
+
+# This computer's settings for cr1-chat-test (allowed folder, private results folder, scrub
+# terms path): per-machine, never committed. The committed config/chat-test.example.json
+# shows the shape. tests/test_chat_test.py asserts the local file is ignored and never tracked.
+chat-test.local.json
+chalette-dev/config/chat-test.local.json

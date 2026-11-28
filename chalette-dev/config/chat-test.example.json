@@ -1,0 +1,13 @@
+{
+  "_comment": "The shape of this computer's settings for cr1-chat-test, kept in chalette-dev/config/chat-test.local.json beside this file. The local file holds private values (a folder path, a private results folder), is gitignored and never committed (tests/test_chat_test.py). Every value below is a placeholder. What each key means: the 'Settings' table in skills/cr1-chat-test/SKILL.md.",
+  "port": 9333,
+  "allow_folder": "<the one Command Room folder the runner may allow, as an absolute path>",
+  "folder_label": "<what the prompts call that folder>",
+  "computer_label": "<how the prompts name this computer, e.g. my test computer>",
+  "expect_plugin": "command-room",
+  "release": "<the Command Room version installed on the account the chats run on>",
+  "release_sha": "<the cr1 commit that release was cut from>",
+  "results_dir": "<a private folder outside every repo for test sets and results>",
+  "scrub_terms": "<the cr1-scrub terms file built from the owner's book>",
+  "cr1_repo": "chaletteholdings/cr1"
+}
