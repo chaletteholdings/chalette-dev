@@ -64,6 +64,16 @@ async function ask(prompt, timeoutS, sameChat) {
   const before = JSON.parse(await c.ev(STATE)).n;
   const focused = await c.ev(`(()=>{const e=document.querySelector('div[contenteditable="true"]');if(!e)return false;e.focus();return true})()`);
   if (!focused) return { status: "no_composer" };
+  // The message box keeps an unsent draft. A draft left by an earlier stopped step was sent together
+  // with the next prompt, doubling it (seen 2026-11-27). Empty the box first, and refuse to type into
+  // a box that would not empty.
+  const boxLen = `(()=>{const e=document.querySelector('div[contenteditable="true"]');return e?e.innerText.trim().length:-1})()`;
+  if (await c.ev(boxLen) > 0) {
+    for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "a", code: "KeyA", windowsVirtualKeyCode: 65, modifiers: 2, commands: type === "keyDown" ? ["selectAll"] : [] });
+    for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 });
+    await sleep(400);
+    if (await c.ev(boxLen) > 0) return { status: "no_composer", note: "the message box held an old draft and would not empty" };
+  }
   await c.send("Input.insertText", { text: prompt });
   await sleep(600);
   // A scripted .click() on the send button did nothing on one account (2026-11-27), so use a real
