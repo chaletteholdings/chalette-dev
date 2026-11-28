@@ -40,6 +40,39 @@ export async function connect(port) {
   return { ws, send, ev, clickAt, close: () => ws.close() };
 }
 
+// ---- The seat: which account the browser is signed in to, and whether the computer is connected ----
+// No backslashes in page code built from template strings: they get eaten on the way in.
+export async function accountLabel(c) {
+  return await c.ev(`(()=>{const b=document.querySelector('[data-testid="user-menu-button"]');return b?b.textContent.trim():''})()`) || "";
+}
+// Reads the computer's line in the chat's + then Devices menu; with tick=true also ticks it.
+// Returns "ON" (ticked), "CONNECTED" (seen connected, tick was false), or why not.
+export async function deviceState(c, name, tick) {
+  const pos = async sel => JSON.parse(await c.ev(`(()=>{const e=${sel};if(!e)return 'null';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`));
+  const esc = async () => { for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); };
+  for (let k = 0; k < 20 && !(await c.ev(`!!document.querySelector('div[contenteditable="true"]')`)); k++) await sleep(500);
+  const devSel = `[...document.querySelectorAll('[role=menuitem]')].find(x=>x.textContent.includes('Devices'))`;
+  let dev = null;
+  for (let attempt = 0; attempt < 2 && !dev; attempt++) {
+    const plus = await pos(`document.querySelector('[data-testid="chat-input-attach"]')`);
+    if (!plus) return "NO_PLUS_MENU";
+    await c.clickAt(...plus); await sleep(1500);
+    dev = await pos(devSel);
+    if (!dev) { await esc(); await sleep(800); }
+  }
+  if (!dev) { await esc(); return "NO_DEVICES_ITEM"; }
+  await c.clickAt(...dev); await sleep(1500);
+  const item = `[...document.querySelectorAll('[role=menuitemcheckbox]')].find(x=>[...x.querySelectorAll('*')].some(y=>!y.children.length&&y.textContent.trim()===${JSON.stringify(name)}))`;
+  const info = JSON.parse(await c.ev(`(()=>{const e=${item};return e?JSON.stringify({checked:e.getAttribute('aria-checked'),text:e.textContent.trim()}):'null'})()`));
+  const done = async r => { await esc(); await sleep(400); await esc(); await sleep(400); return r; };
+  if (!info) return done("DEVICE_NOT_LISTED");
+  if (/not connected/i.test(info.text)) return done("DEVICE_NOT_CONNECTED " + info.text);
+  if (!tick) return done("CONNECTED");
+  if (info.checked !== "true") { await c.clickAt(...await pos(item)); await sleep(1200); }
+  const now = await c.ev(`(()=>{const e=${item};return e?e.getAttribute('aria-checked'):'gone'})()`);
+  return done(now === "true" || now === "gone" ? "ON" : "DID_NOT_TICK");
+}
+
 // ---- Pure functions (also embedded in page scripts by toString, so no outside references) ----
 
 // Which folders a folder request names, and whether it names only the one allowed folder.
@@ -64,8 +97,9 @@ export function fillPrompt(prompt, s) {
 }
 
 // Check a test set before anything runs. Returns a list of problems (empty = good).
-export function validateSteps(steps) {
+export function validateSteps(steps, settings = {}) {
   const bad = [];
+  const allowed = (settings.test_recipients || []).map(x => x.toLowerCase());
   if (!Array.isArray(steps) || !steps.length) return ["the test set is not a non-empty list"];
   if (!steps[0].version_probe) bad.push("the first step must be the version step (version_probe: true)");
   const ids = new Set();
@@ -80,6 +114,9 @@ export function validateSteps(steps) {
     if (s.same_chat && i === 0) bad.push(`${at}: the first step cannot continue a chat`);
     if (!s.same_chat && !/\{folder\}/.test(s.prompt || "")) bad.push(`${at}: a new chat must name the folder with {folder}`);
     if (/[A-Za-z]:\\|~[\\/]|\/Users\//.test(s.prompt || "")) bad.push(`${at}: write {folder}, not a real path`);
+    // Owner ruling 2026-11-27: the only thing a test may send is a message between the owner and the team's tester.
+    for (const m of (s.prompt || "").match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []) if (!allowed.includes(m.toLowerCase())) bad.push(`${at}: names an address that is not a test recipient`);
+    if (s.sends && !allowed.length) bad.push(`${at}: a step that sends needs test_recipients in the settings`);
     const c = s.checks || {};
     for (const k of ["answer_must", "answer_must_any", "answer_must_not"]) {
       if (c[k] && !Array.isArray(c[k])) bad.push(`${at}: checks.${k} must be a list`);
@@ -144,8 +181,33 @@ export function scoreStep(step, row, settings) {
   (c.answer_must || []).forEach(p => { if (!toRegex(p).test(a)) why.push("answer lacks /" + p + "/"); });
   if (c.answer_must_any && !c.answer_must_any.some(p => toRegex(p).test(a))) why.push("answer lacks any of " + c.answer_must_any.join(" | "));
   (c.answer_must_not || []).forEach(p => { if (toRegex(p).test(a)) why.push("answer has /" + p + "/"); });
-  const verdict = why.length ? "FAIL" : (c.manual || c.file_check ? "CHECK-BY-HAND" : "PASS");
+  // A step that writes names a file_check. Claude reads the book after the run and records the
+  // result on the row (record_book.mjs). Recorded true counts; recorded false fails; not recorded
+  // yet leaves the step for a person.
+  if (c.file_check && row.book && row.book.ok === false) why.push("book check failed: " + (row.book.note || ""));
+  const bookOpen = c.file_check && !(row.book && row.book.ok === true);
+  const verdict = why.length ? "FAIL" : (c.manual || bookOpen ? "CHECK-BY-HAND" : "PASS");
   return { verdict, why, answered_by };
+}
+
+// One bar for a pass (owner ruling 2026-11-27): 3 of 3 runs, each in a fresh chat. Scores every run
+// of a step and gives one verdict: PASS (every run passed), CHECK-BY-HAND (every run held, and a
+// person or a book check is still owed), FLAKY (some runs passed), FAIL (none), NOT RUN (a run is missing).
+export function scoreRuns(step, rows, settings) {
+  const want = step.version_probe ? 1 : Number(settings.runs || 3);
+  const per = []; let answered_by = "";
+  for (let k = 1; k <= want; k++) {
+    const row = rows.find(r => (r.run || 1) === k);
+    const s = scoreStep(step, row, settings); per.push({ run: k, ...s, url: row?.url, seconds: row?.seconds });
+    if (s.answered_by) answered_by = s.answered_by;
+  }
+  const v = per.map(x => x.verdict), held = v.filter(x => x === "PASS" || x === "CHECK-BY-HAND").length;
+  let verdict, why = [];
+  if (v.includes("NOT RUN")) { verdict = "NOT RUN"; why.push(`${want - v.filter(x => x === "NOT RUN").length} of ${want} runs have a result`); }
+  else if (held === want) verdict = v.includes("CHECK-BY-HAND") ? "CHECK-BY-HAND" : "PASS";
+  else if (held === 0) { verdict = "FAIL"; why = [...new Set(per.flatMap(x => x.why))]; }
+  else { verdict = "FLAKY"; why.push(`${held} of ${want} runs passed`, ...new Set(per.flatMap(x => x.why))); }
+  return { verdict, why, answered_by, runs: per, passed: held, of: want };
 }
 
 // Roll steps up to issues.
@@ -166,10 +228,11 @@ export function rollUp(steps, scored) {
     let verdict, why = [];
     if (v.includes("NOT RUN")) { verdict = "NOT RUN"; why.push("a step did not run"); }
     else if (v.includes("FAIL")) { verdict = "FAIL"; items.filter(x => x.score.verdict === "FAIL").forEach(x => why.push(`${x.step.id}: ${x.score.why.join("; ")}`)); }
+    else if (v.includes("FLAKY")) { verdict = "NEEDS EYES"; items.filter(x => x.score.verdict === "FLAKY").forEach(x => why.push(`${x.step.id}: flaky, ${x.score.why.join("; ")}`)); }
     else if (v.includes("CHECK-BY-HAND")) { verdict = "NEEDS EYES"; items.filter(x => x.score.verdict === "CHECK-BY-HAND").forEach(x => why.push(`${x.step.id}: ${x.step.checks.manual || x.step.checks.file_check}`)); }
     else if (!items.every(x => x.step.closes === true)) { verdict = "NEEDS EYES"; why.push("passed, but the test set does not say these steps cover the whole acceptance check"); }
     else verdict = "CLEAR PASS";
-    out.push({ issue, verdict, why, steps: items.map(x => ({ id: x.step.id, verdict: x.score.verdict, answered_by: x.score.answered_by, url: x.score.url })) });
+    out.push({ issue, verdict, why, steps: items.map(x => ({ id: x.step.id, verdict: x.score.verdict, answered_by: x.score.answered_by, passed: x.score.passed, of: x.score.of, url: x.score.url || (x.score.runs && x.score.runs[0] && x.score.runs[0].url) })) });
   }
   return out.sort((a, b) => a.issue - b.issue);
 }

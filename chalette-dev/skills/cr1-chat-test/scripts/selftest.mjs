@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { folderDecision, fillPrompt, validateSteps, scoreStep, rollUp, skillsIn } from "./lib.mjs";
+import { folderDecision, fillPrompt, validateSteps, scoreStep, scoreRuns, rollUp, skillsIn } from "./lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const S = { allow_folder: "C:\\Users\\sample\\Test Brains\\Juniper", folder_label: "Juniper", computer_label: "my test computer", expect_plugin: "command-room", release: "9.9.9" };
@@ -52,6 +52,23 @@ t("score: the failed folder check in the activity is a FAIL", () => assert.equal
 t("score: an answer that only mentions a folder is not caught", () => assert.equal(scoreStep(step, { ...ok, answer: "Elena is in the Juniper folder under prospects." }, S).verdict, "PASS"));
 t("score: a same-chat step is not judged on its plugin", () => assert.equal(scoreStep({ ...step, same_chat: true }, { ...ok, activity: "" }, S).verdict, "PASS"));
 
+// Built from parts so no literal address sits in a shipped file (tests/test_chat_test.py).
+const ONE = ["a", "example.com"].join("@"), OTHER = ["pat", "example.org"].join("@");
+const three = r => [1, 2, 3].map(k => ({ ...r, run: k }));
+t("runs: 3 of 3 is a PASS", () => { const r = scoreRuns(step, three(ok), S); assert.equal(r.verdict, "PASS"); assert.equal(r.passed, 3); });
+t("runs: 2 of 3 is FLAKY, never a pass", () => assert.equal(scoreRuns(step, [...three(ok).slice(0, 2), { ...ok, run: 3, answer: "nothing here" }], S).verdict, "FLAKY"));
+t("runs: 0 of 3 is a FAIL", () => assert.equal(scoreRuns(step, three({ ...ok, answer: "nothing here" }), S).verdict, "FAIL"));
+t("runs: a missing run is NOT RUN", () => assert.equal(scoreRuns(step, three(ok).slice(0, 2), S).verdict, "NOT RUN"));
+t("runs: the version step needs one run", () => assert.equal(scoreRuns({ id: "v", version_probe: true, prompt: "{folder} v", checks: { answer_must: ["\\d"] } }, [{ status: "ok", answer: "6.1.2", run: 1 }], S).verdict, "PASS"));
+t("runs: a setting can ask for fewer", () => assert.equal(scoreRuns(step, [{ ...ok, run: 1 }], { ...S, runs: 1 }).verdict, "PASS"));
+const wstep = { ...step, checks: { ...step.checks, file_check: "one row" } };
+t("book: a recorded pass on every run makes a write step a PASS", () => assert.equal(scoreRuns(wstep, three({ ...ok, book: { ok: true } }), S).verdict, "PASS"));
+t("book: a recorded fail is a FAIL", () => assert.equal(scoreStep(wstep, { ...ok, book: { ok: false, note: "no row" } }, S).verdict, "FAIL"));
+t("book: not recorded yet stays for a person", () => assert.equal(scoreRuns(wstep, three(ok), S).verdict, "CHECK-BY-HAND"));
+t("roll-up: a flaky step needs eyes", () => assert.equal(rollUp([step], [{ verdict: "FLAKY", why: ["2 of 3 runs passed"] }])[0].verdict, "NEEDS EYES"));
+t("sends: an address that is not a test recipient is refused", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "{folder} email " + OTHER + " now" }], { test_recipients: [ONE] }).some(p => /not a test recipient/.test(p))));
+t("sends: a test recipient is allowed", () => assert.deepEqual(validateSteps([sample[0], { ...sample[1], prompt: "{folder} email " + ONE + " now" }], { test_recipients: [ONE.toUpperCase()] }), []));
+t("sends: a step that sends needs recipients in the settings", () => assert.ok(validateSteps([sample[0], { ...sample[1], sends: true }], {}).some(p => /needs test_recipients/.test(p))));
 const P = { verdict: "PASS", why: [], answered_by: "x" }, F = { verdict: "FAIL", why: ["bad"] }, H = { verdict: "CHECK-BY-HAND", why: [] };
 const probe = { id: "v", version_probe: true, prompt: "{folder} which version", checks: { answer_must: ["\\d"] } };
 t("roll-up: every step PASS and closes -> CLEAR PASS", () => assert.equal(rollUp([probe, step, { ...step, id: "s2" }], [P, P, P])[0].verdict, "CLEAR PASS"));

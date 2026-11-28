@@ -1,6 +1,6 @@
 # chalette-dev: the Command Room dev toolkit
 
-New to the team? Start with [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md). What is in every repo you can open: [docs/REPO_GUIDE.md](docs/REPO_GUIDE.md). Brand and positioning during the rebrand: [docs/POSITIONING_AND_BRAND_SHEET.md](docs/POSITIONING_AND_BRAND_SHEET.md). How we build Command Room (the roles, the loop, the artifacts, and how knowledge stays current): [docs/BUILD_METHOD.md](docs/BUILD_METHOD.md). Setting up the three computers, with the Nov 11 rules kept for history: [docs/trains/THREE_COMPUTER_PLAYBOOK.md](docs/trains/THREE_COMPUTER_PLAYBOOK.md).
+New to the team? Start with [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md). What is in every repo you can open: [docs/REPO_GUIDE.md](docs/REPO_GUIDE.md). Brand and positioning during the rebrand: [docs/POSITIONING_AND_BRAND_SHEET.md](docs/POSITIONING_AND_BRAND_SHEET.md). How we build Command Room (the roles, the loop, the artifacts, and how knowledge stays current): [docs/BUILD_METHOD.md](docs/BUILD_METHOD.md). How a chat passes its work on before its context window fills: [docs/SESSION_HANDOFF.md](docs/SESSION_HANDOFF.md). Setting up the three computers, with the Nov 11 rules kept for history: [docs/trains/THREE_COMPUTER_PLAYBOOK.md](docs/trains/THREE_COMPUTER_PLAYBOOK.md).
 
 The skills the owner and the team share to report, scrub, test and plan work on Command Room 1 (`chaletteholdings/cr1`, branch `main`). Install this plugin and both of you work the same way.
 
@@ -15,20 +15,21 @@ As of v0.8.0 (2026-10-22) the skills target cr1. Command Room 2 was retired that
 | `cr1-test` | "what needs me", "test #N" | Your acceptance test on a fix: a short script, the original failure run 3 times, the result posted to the issue. |
 | `cr1-desk` | "what's pending to build", "get #N ready" | Everything pending in plain language from the client's side, and a short multiple-choice briefing that becomes the build brief. |
 
-## The chat test (v0.11.0)
+## The chat test (v0.12.0)
 
 | Skill | Say | What it does |
 |---|---|---|
 | `cr1-chat-test` | "run the chat tests", "chat-test #N", "run the browser tests" | The acceptance test without a person at the keyboard. Writes a test set from the cr1 issues waiting on a test, types each prompt into a real claude.ai chat through a test Chrome on the Command Room Internal plugin, reads which skill and plugin answered, and scores every step. Clear passes close on cr1 with the evidence; everything else comes back as one review list. Runs in Claude Code on a computer with Chrome and Node. Its settings live in `chalette-dev/config/chat-test.local.json`, never committed; `chat-test.example.json` shows the shape. |
 
-## The build skills (v0.10.0)
+## The build skills (v0.10.0, cr1-handoff v0.11.0)
 
-Five skills run the build itself, so nobody writes a start prompt by hand. All five read one method, [docs/BUILD_METHOD.md](docs/BUILD_METHOD.md), and each does one job.
+Six skills run the build itself, so nobody writes a start prompt by hand. All six read one method, [docs/BUILD_METHOD.md](docs/BUILD_METHOD.md), and each does one job.
 
 | Skill | Say | What it does |
 |---|---|---|
 | `cr1-start` | "start coordinator", "start builder", "start reviewer for PR #N", "start architect", "set up this computer", "what can this computer run" | Starts a role in a fresh chat from one phrase. Reads this computer's settings, checks usage, git, the latest hand-over and the state board, then says in a few lines what it picks up. One coordinator at a time. Each role's standing instructions are in `cr1-start/references/`. |
 | `cr1-board` | "where are we", "update the state board", "hand over", "I'm near my limit", "what's on main", "what's on Internal" | The one-minute state: main, Internal, the client repos by count and version (never by name or repo), what a person has tested, what is in flight, and the questions waiting on Matthew. It is kept on the state board issue on cr1 once Matthew says to file it; until then cr1-board answers from live reads and says so. "hand over" writes the hand-over note and ends with the exact line the next chat needs. |
+| `cr1-handoff` | "check my context", "start the next coordinator", "builder handoff" | Passes a chat's work on before its context window fills ([docs/SESSION_HANDOFF.md](docs/SESSION_HANDOFF.md)). The coordinator reads the gauge at every milestone, keeps the hand-over current from about 70 percent with dated Updates, and at about 85 percent starts "Coordinator N+1" itself, then the switch: every builder told, one coordinator at a time, never between a review line and its gate result. A builder writes a short note at about 80 percent and the coordinator picks its successor. |
 | `cr1-review` | "review this plan", "pressure-test this spec", "audit this plan", "adversarial review of" | The adversarial review, in three sizes: quick, standard and full. Full runs only on Matthew's word and after a usage check. Every output names the commit it read, and findings are filed in the ledger form. |
 | `cr1-spec` | "spec R2", "write the spec for #N", "spec this release", "turn this ruling into a spec" | Writes a spec in the S-form: the outcome, what Matthew sees, what is out of scope, the pieces for builders with their acceptance tests, and what must never break. Decisions and open questions are kept apart. A critic reads it, it is revised, and it is listed in its pack's index. |
 | `cr1-current` | "record this ruling", "Matthew ruled", "recheck the findings", "what's gone stale", "after the release", "close findings for vX" | Keeps what we know current. Numbers each ruling and updates every spec and issue it touches the same day, bannering what it replaces. Rechecks the findings against the code (`scripts/recheck_pins.py`) and flips their status at each release. |

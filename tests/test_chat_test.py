@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cr1-chat-test (v0.11.0, chalette-dev#40). Run: pytest tests/
+"""cr1-chat-test (v0.12.0, chalette-dev#40). Run: pytest tests/
 
 1. The browser-free self-test passes (folder check, prompt filling, test-set checks, scoring,
    the issue roll-up that decides what may close on its own).

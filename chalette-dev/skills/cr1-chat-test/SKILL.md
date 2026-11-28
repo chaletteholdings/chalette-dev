@@ -9,14 +9,19 @@ Most cr1 issues wait on a test in the real product, not on a build. This skill r
 
 Where things are (owner ruling, 2026-11-27): the issues live in `chaletteholdings/cr1`; the tests run on **Command Room Internal**, the plugin installed on the account the chats run on. Clear passes close on their own; anything that needs a person's eyes is surfaced, never closed.
 
-The hand-run version of the same test is cr1-test. Its rules on who may close still hold: only Matthew's runs close issues (section 1 below).
+The rules this skill follows are in `ISSUES.md` on cr1, section 12 (owner rulings, 2026-11-27, cr1#1911), and it meets the same bar as a person's test in cr1-test:
+
+- **One bar for a pass:** every step passes 3 of 3 runs, each in a fresh chat, on the Internal release that contains the fix. Where the fix writes, the book's own record is read after the test.
+- **A critical issue closes with no person only when two things hold:** this clean chat pass, and a code test in its fix (the closer looks for a test file in the fix's pull requests).
+- **What is not clean goes to a person:** a flaky result (1 or 2 of 3), a by-hand check, or any doubt gets `needs review`.
+- **Conduct:** the live folder and the connectors may be used. The only thing a test may send is a message between Matthew and Erick. A test set that names any other address is refused before it runs.
 
 ## 1. Who is running this
 
 Work this out the way cr1-test does: `config/operator.local.json` first, then `gh api user --jq .login`, then the shared default. Say who in one line in the first reply. If none of the three can be read, say `FATAL: operator profile unreadable` in one line and ask once who is running it; never assume.
 
-- **Matthew:** everything below as written. Clear passes close.
-- **Anyone else:** the same run, but nothing closes. `close.mjs` puts every clear pass on the review list as "ready to close; Matthew closes".
+- **Matthew, or Erick** (the GitHub account `erick559`, read from the account, never from a person's word): everything below as written. Clear passes close. A close from Erick's run ends with how to reopen it.
+- **Anyone else:** the same run, but nothing closes. `close.mjs` puts every clear pass on the review list as "ready to close; only Matthew's or Erick's run closes".
 
 ## 2. What this computer needs (once)
 
@@ -34,6 +39,9 @@ The scripts are in `scripts/` beside this file. Node 22 or later, the `gh` comma
 | Key | What it is |
 |---|---|
 | `port` | Chrome's DevTools port (9333 by habit) |
+| `account_label` | Text the account's menu button shows (its name and plan). The run stops if the browser is signed in to any other account. |
+| `runs` | How many times each step runs, each in a fresh chat. 3, the bar for a pass. |
+| `test_recipients` | The only addresses a test may send to: Matthew's and Erick's. A test set that names any other address is refused. |
 | `allow_folder` | The one folder the runner may allow when a chat asks to use a folder. Any other folder, or a request naming two, is refused and the step stops at "needs input". |
 | `folder_label`, `computer_label` | How prompts name the folder and the computer (`{folder_label}`, `{computer}`) |
 | `device` | This computer's name as the chat's + then Devices menu lists it. The runner ticks it in every new chat and stops if it reads "Not connected". |
@@ -57,15 +65,17 @@ List the open cr1 issues waiting on a test: `gh api "repos/chaletteholdings/cr1/
 - `manual` or `file_check`: what a person, or Claude reading the files, must confirm. A step with either is never a clear pass.
 - `closes: true` only on steps that, together, cover **every** acceptance check of the issue. Without it, a pass still goes to the review list.
 
-Write tests that change data only for a test folder, never for the owner's real folder. Then say in one line which issues the set covers and go on.
+Take the issues labelled `test: chat` first; an issue with no `test:` label is yours to place (a typed prompt can show it, or it belongs to `test: page` or `test: person`). A test may write to the live folder when the issue needs it: name every row it writes "(delete me)" and give the step a `file_check`. Then say in one line which issues the set covers and go on.
 
-### Step 2: preflight
+### Step 2: confirm the seat, then preflight
 
-`node scripts/preflight.mjs <set>`. Every line must read ok. A failed line is fixed first; "signed in to claude.ai" and the folder link are the person's to do.
+Before anything runs, say in one line which account and which computer this run will use, read from the settings ("Running on the account labelled X, linked to the computer Y, expecting release Z"). If Matthew or Erick says that is the wrong one, stop and fix the settings first.
+
+Then `node scripts/preflight.mjs <set>`. Every line must read ok. It checks that the browser is signed in to that account, that the account's computer shows as connected, and that the test set is valid. A failed line is fixed first; signing in, and opening the Claude desktop app on the computer so it connects, are the person's to do.
 
 ### Step 3: run
 
-`node scripts/run.mjs <set> <results_dir>/<name>_results.json`, in the background: a step takes one to five minutes. It stops by itself on a usage limit (or once weekly usage reaches `stop_at_usage_percent`), a sign-in page, a human check, a missing message box, or `device_not_connected` (the computer reads "Not connected" in + then Devices: open the Claude desktop app on it, signed in to the same account), and says which; rerun the same command to resume. One run per chat account at a time, and never while another session drives the same Chrome.
+`node scripts/run.mjs <set> <results_dir>/<name>_results.json`, in the background: every step runs 3 times, each run in a fresh chat, and a run takes one to five minutes. It stops by itself on a usage limit (or once weekly usage reaches `stop_at_usage_percent`), a sign-in page, a human check, a missing message box, or `device_not_connected` (the computer reads "Not connected" in + then Devices: open the Claude desktop app on it, signed in to the same account), and says which; rerun the same command to resume. One run per chat account at a time, and never while another session drives the same Chrome.
 
 ### Step 4: read the activity
 
@@ -73,26 +83,29 @@ Write tests that change data only for a test folder, never for the owner's real 
 
 ### Step 5: score
 
-`node scripts/score.mjs <set> <results>`. One verdict per step (PASS, CHECK-BY-HAND, FAIL, NOT RUN) and one per issue:
+`node scripts/score.mjs <set> <results>`. One verdict per step (PASS means 3 of 3; FLAKY means 1 or 2 of 3; CHECK-BY-HAND; FAIL; NOT RUN) and one per issue:
 
 - **CLEAR PASS**: every step passed, each answered by `expect_plugin`, no skill failed to load, and the set marks the steps as the whole acceptance check.
 - **NEEDS EYES**: nothing failed, but a person must look.
 - **FAIL** or **NOT RUN**.
 
-Where a step has a `file_check` and the folder is a test folder, read the files yourself (main `events.jsonl` plus every `computers/*/events.jsonl`) and write what you found beside it on the review list. That reading informs the person; it never closes an issue.
+**The book check.** Where a step has a `file_check`, read the book's own record yourself after the run (the main `events.jsonl` plus every `computers/*/events.jsonl`, and the entity file where the step names it), once for each run. Record what you found with `node scripts/record_book.mjs <results> <step id> <run> pass "<what the record shows>"` (or `fail`), then score again. A step that writes counts as passed only when every run has a recorded pass; a recorded fail fails it; one not recorded stays with a person.
 
 ### Step 6: close the clear passes
 
-`node scripts/close.mjs <results>_scored.json` first, as a dry run. Then, when Matthew is running it, `--apply`. An issue closes only when it is a clear pass, the version step named the release, it is still open, every merged pull request that references it is inside `release_sha`, and the closing comment scans clean. The comment follows the house shape (Changed / Verified / Still needed) and never quotes the chat's answer. GitHub's state is read back after each close.
+`node scripts/close.mjs <results>_scored.json` first, as a dry run. Then, when Matthew is running it, `--apply`. An issue closes only when it is a clear pass (3 of 3 on every step), the version step named the release, it is still open and carries no label that means a person decides (`test: person`, `blocked`, `needs evidence`, `question`), every merged pull request that references it is inside `release_sha`, a critical issue's fix carries a code test, and the closing comment scans clean. The comment follows the house shape (Changed / Verified / Still needed) and never quotes the chat's answer. GitHub's state is read back after each close.
 
 ### Step 7: report
 
-In chat, lead with the outcome: how many closed (with links) and how many need a person. Then the review list from `<results>_review.md`, one line per issue: the result, what to look at, and the chat link. Failures come first. Do not post failure write-ups to cr1 on your own; offer to, per issue, in cr1-test's fail shape.
+In chat, lead with the outcome: how many closed (with links) and how many need a person. Then the review list from `<results>_review.md`, one line per issue: the result, what to look at, and the chat link. Failures come first. For each issue on the list that is not a fail, add the label `needs review` and assign it to whoever started the run. Do not post failure write-ups to cr1 on your own; offer to, per issue, in cr1-test's fail shape.
+
+**The Slack report.** After every run, send Matthew and Erick each a direct message in Slack saying what the run did on the book and what is registered there now: the folder, each row the tests wrote (kind, and the "(delete me)" name), what was removed again, and anything left behind. If the run wrote nothing, say so in one line. This message is the one send a run makes by itself; everything else a test sends goes only between the two of them.
 
 ## 4. Rules
 
 - Command Room Internal only. If the version step names another release, or another plugin answers, nothing closes.
 - Never type a password, a code or a key. Never allow any folder but `allow_folder`.
+- A test sends only to `test_recipients`. Test data written to a real book is named "(delete me)", announced before it is written and removed after.
 - No client data leaves this computer: results stay in `results_dir`; comments carry step ids, verdicts and the release only.
 - Never mark a test passed that did not run. A step that timed out, stopped at a folder request or was skipped is a FAIL or NOT RUN, and says so.
 

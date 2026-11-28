@@ -1,18 +1,18 @@
 // Run a test set in claude.ai chat through Chrome's DevTools port.
 //   node run.mjs <steps.json> <results.json>
-// Resumes: steps already "ok" in results.json are skipped. A same-chat step whose chat broke
+// Every step runs 3 times (settings: runs), each run in a fresh chat; the version step runs once.
+// Resumes: runs already "ok" in results.json are skipped. A same-chat step whose chat broke
 // is recorded as "skipped_chain_broken", never run in a fresh chat.
 import fs from "node:fs";
-import { loadSettings, connect, sleep, folderDecision, fillPrompt, validateSteps } from "./lib.mjs";
+import { loadSettings, connect, sleep, folderDecision, fillPrompt, validateSteps, accountLabel, deviceState } from "./lib.mjs";
 
 const S = loadSettings();
 const [stepsFile, outFile] = process.argv.slice(2);
 if (!stepsFile || !outFile) { console.log("usage: node run.mjs <steps.json> <results.json>"); process.exit(2); }
 const steps = JSON.parse(fs.readFileSync(stepsFile, "utf8"));
-const problems = validateSteps(steps);
+const problems = validateSteps(steps, S);
 if (problems.length) { console.log("FATAL: the test set has problems:\n- " + problems.join("\n- ")); process.exit(2); }
 const results = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, "utf8")) : [];
-const latest = id => [...results].reverse().find(r => r.id === id);
 const c = await connect(S.port);
 const goto = async url => { await c.send("Page.navigate", { url }); await sleep(3500); };
 
@@ -45,37 +45,6 @@ const done = st => st.streaming === "false" && !st.stop && !st.working && (st.ac
 const USAGE = `(()=>{const m=document.body.innerText.match(/used (\\d+)% of your weekly limit/i);return m?Number(m[1]):-1})()`;
 const STOP_AT = Number(S.stop_at_usage_percent || 95);
 
-// Tick this computer in the chat's + > Devices menu, so the chat can reach the folder. Returns
-// "ON" when ticked, or why not. The menu is read by role, not by position, and by textContent:
-// innerText drops letters while the submenu animates in (seen 2026-11-27).
-async function pickDevice(name) {
-  const pos = async sel => JSON.parse(await c.ev(`(()=>{const e=${sel};if(!e)return 'null';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`));
-  const esc = async () => { for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); };
-  // Wait for the page to be ready (a click before it hydrates opens nothing), then open the menu,
-  // trying twice.
-  for (let k = 0; k < 20 && !(await c.ev(`!!document.querySelector('div[contenteditable="true"]')`)); k++) await sleep(500);
-  // No backslashes in page code built from template strings: they get eaten on the way in.
-  const devSel = `[...document.querySelectorAll('[role=menuitem]')].find(x=>x.textContent.includes('Devices'))`;
-  let dev = null;
-  for (let attempt = 0; attempt < 2 && !dev; attempt++) {
-    const plus = await pos(`document.querySelector('[data-testid="chat-input-attach"]')`);
-    if (!plus) return "NO_PLUS_MENU";
-    await c.clickAt(...plus); await sleep(1500);
-    dev = await pos(devSel);
-    if (process.env.CR1_CHAT_TEST_DEBUG) console.log("menu", plus, await c.ev(`JSON.stringify([...document.querySelectorAll('[role=menuitem]')].map(e=>e.textContent))`), devSel);
-    if (!dev) { await esc(); await sleep(800); }
-  }
-  if (!dev) { await esc(); return "NO_DEVICES_ITEM"; }
-  await c.clickAt(...dev); await sleep(1500);
-  const item = `[...document.querySelectorAll('[role=menuitemcheckbox]')].find(x=>[...x.querySelectorAll('*')].some(x=>!x.children.length&&x.textContent.trim()===${JSON.stringify(name)}))`;
-  const info = JSON.parse(await c.ev(`(()=>{const e=${item};return e?JSON.stringify({checked:e.getAttribute('aria-checked'),text:e.textContent.trim()}):'null'})()`));
-  if (!info) { await esc(); return "DEVICE_NOT_LISTED"; }
-  if (/not connected/i.test(info.text)) { await esc(); return "DEVICE_NOT_CONNECTED " + info.text; }
-  if (info.checked !== "true") { await c.clickAt(...await pos(item)); await sleep(1200); }
-  const now = await c.ev(`(()=>{const e=${item};return e?e.getAttribute('aria-checked'):'gone'})()`);
-  await esc(); await sleep(400); await esc(); await sleep(400);
-  return now === "true" || now === "gone" ? "ON" : "DID_NOT_TICK";
-}
 const ANSWER = `(()=>{const s=[...document.querySelectorAll('[data-is-streaming]')];const last=s[s.length-1];return last?last.innerText:''})()`;
 const HUMANCHECK = `/verify you are human|unusual activity|checking your browser/i.test(document.body.innerText.slice(0,3000))`;
 const LIMIT = `(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('[data-is-streaming],[data-testid="user-message"]').forEach(e=>e.remove());return (c.innerText.match(/(you.ve (hit|reached) your[^\\n]{0,60}limit|reached your usage limit|limit (will )?resets?[^\\n]{0,40}|out of (free )?messages)/i)||[''])[0]})()`;
@@ -88,7 +57,7 @@ async function ask(prompt, timeoutS, sameChat) {
   const used = await c.ev(USAGE);
   if (used >= STOP_AT) return { status: "limit", note: `weekly usage at ${used}% (stop_at_usage_percent ${STOP_AT})` };
   if (!sameChat && S.device) {
-    const d = await pickDevice(S.device);
+    const d = await deviceState(c, S.device, true);
     if (d !== "ON") return { status: "device_not_connected", note: d };
   }
   const before = JSON.parse(await c.ev(STATE)).n;
@@ -122,28 +91,42 @@ async function ask(prompt, timeoutS, sameChat) {
   return { status: finished ? "ok" : "timeout", seconds: secs(), answer, url: st?.url, folder_allowed_at: allowed, ...(st && !st.rows ? { note: "page markup changed: no transcript rows, finished by steady length only" } : {}) };
 }
 
-let chainOk = true;
-for (let i = 0; i < steps.length; i++) {
-  const s = steps[i];
-  const prior = latest(s.id);
-  if (prior && prior.status === "ok") { chainOk = true; continue; }
-  if (s.same_chat) {
-    const prev = latest(steps[i - 1].id);
-    if (!chainOk || !prev || prev.status !== "ok" || !prev.url) {
-      const row = { id: s.id, at: new Date().toISOString(), status: "skipped_chain_broken", note: `the chat from ${steps[i - 1].id} did not finish` };
+// The seat first (owner ruling 2026-11-27): say which account this is, and stop if it is not the one in the settings.
+await goto("https://claude.ai/new");
+const acct = await accountLabel(c);
+if (S.account_label && !acct.includes(S.account_label)) { console.log(`FATAL: this browser is signed in as "${acct}", and the settings expect an account whose label contains "${S.account_label}".`); c.close(); process.exit(2); }
+console.log(`account: ${acct || "unknown"} | computer: ${S.device || "none set"} | release expected: ${S.release}`);
+
+// One bar for a pass: every chain (a new chat and the same-chat steps after it) runs RUNS times,
+// each time in a fresh chat. The version step runs once.
+const RUNS = Number(S.runs || 3);
+const latest = (id, k) => [...results].reverse().find(r => r.id === id && (r.run || 1) === k);
+const chains = []; for (const s of steps) { if (!s.same_chat) chains.push([s]); else chains[chains.length - 1].push(s); }
+const STOP = ["human_check", "limit", "no_composer", "signed_out", "device_not_connected"];
+outer: for (const chain of chains) {
+  const n = chain[0].version_probe ? 1 : RUNS;
+  for (let k = 1; k <= n; k++) {
+    let chainOk = true, prev = null;
+    for (let i = 0; i < chain.length; i++) {
+      const s = chain[i], prior = latest(s.id, k);
+      if (prior && prior.status === "ok") { prev = prior; continue; }
+      if (i > 0) {
+        if (!chainOk || !prev || prev.status !== "ok" || !prev.url) {
+          const row = { id: s.id, run: k, issue: s.issue, at: new Date().toISOString(), status: "skipped_chain_broken", note: `the chat from ${chain[i - 1].id} did not finish` };
+          results.push(row); fs.writeFileSync(outFile, JSON.stringify(results, null, 1));
+          console.log(s.id, `run ${k}`, row.status); chainOk = false; continue;
+        }
+        if ((await c.ev("location.href")) !== prev.url) { await goto(prev.url); await sleep(3000); }
+      }
+      let r;
+      try { r = await ask(fillPrompt(s.prompt, S), s.timeout_s || 300, i > 0); } catch (e) { r = { status: "error", note: String(e) }; }
+      const row = { id: s.id, run: k, issue: s.issue, at: new Date().toISOString(), ...r };
       results.push(row); fs.writeFileSync(outFile, JSON.stringify(results, null, 1));
-      console.log(s.id, row.status); chainOk = false; continue;
+      prev = row; chainOk = r.status === "ok";
+      console.log(s.id, `run ${k} of ${n}`, r.status, r.seconds ?? "", (r.note || r.allow_note || "").slice(0, 120));
+      if (STOP.includes(r.status)) { console.log("STOP:", r.status); break outer; }
+      await sleep(2500);
     }
-    const here = await c.ev("location.href");
-    if (here !== prev.url) { await goto(prev.url); await sleep(3000); }
   }
-  let r;
-  try { r = await ask(fillPrompt(s.prompt, S), s.timeout_s || 300, !!s.same_chat); } catch (e) { r = { status: "error", note: String(e) }; }
-  const row = { id: s.id, issue: s.issue, at: new Date().toISOString(), ...r };
-  results.push(row); fs.writeFileSync(outFile, JSON.stringify(results, null, 1));
-  chainOk = r.status === "ok";
-  console.log(s.id, r.status, r.seconds ?? "", (r.note || r.allow_note || "").slice(0, 120));
-  if (["human_check", "limit", "no_composer", "signed_out", "device_not_connected"].includes(r.status)) { console.log("STOP:", r.status); break; }
-  await sleep(2500);
 }
 c.close();

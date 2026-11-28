@@ -1,0 +1,29 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere. Not yet run.",
+ "skill": "cr1-handoff",
+ "should_trigger": [
+  "check my context",
+  "how full is my context",
+  "context is filling up",
+  "my context is at 80 percent",
+  "start the next coordinator",
+  "start Coordinator 14",
+  "hand off to a fresh session before this one compacts",
+  "builder handoff",
+  "we just merged, check the context and update the handover if it's past 70"
+ ],
+ "should_not_trigger": [
+  "hand over",
+  "write the handover",
+  "I'm near my limit",
+  "start coordinator",
+  "start builder office-2",
+  "where are we",
+  "update the board",
+  "record this ruling",
+  "review this plan",
+  "run the battery",
+  "end session",
+  "what needs me"
+ ]
+}

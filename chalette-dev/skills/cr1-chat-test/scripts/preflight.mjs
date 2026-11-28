@@ -3,7 +3,7 @@
 // Prints one line per check and exits 1 if any fails.
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
-import { loadSettings, validateSteps } from "./lib.mjs";
+import { loadSettings, validateSteps, connect, accountLabel, deviceState, sleep } from "./lib.mjs";
 
 let bad = 0;
 // The note says what to do, so it shows only on a failed line.
@@ -26,14 +26,26 @@ if (S) {
   if (pages) {
     const cl = pages.find(p => p.url.includes("claude.ai"));
     line(!!cl, "a claude.ai tab is open", cl ? "" : "open https://claude.ai in that Chrome");
-    if (cl) line(!/\/login|\/signup/.test(new URL(cl.url).pathname), "signed in to claude.ai", "sign in by hand in that Chrome");
+    const signedIn = cl && !/\/login|\/signup/.test(new URL(cl.url).pathname);
+    if (cl) line(signedIn, "signed in to claude.ai", "sign in by hand in that Chrome");
+    // The seat (owner ruling 2026-11-27): the right account, and its computer connected. Skipped
+    // with --no-seat, because this check opens a new chat page in the test tab.
+    if (signedIn && !process.argv.includes("--no-seat")) {
+      const c = await connect(S.port);
+      await c.send("Page.navigate", { url: "https://claude.ai/new" }); await sleep(4000);
+      const acct = await accountLabel(c);
+      line(!S.account_label || acct.includes(S.account_label), `the account is the one in the settings (${acct || "unreadable"})`, `expected a label containing "${S.account_label}"`);
+      if (S.device) { const d = await deviceState(c, S.device, false); line(d === "CONNECTED", `the computer "${S.device}" is connected to that account`, d); }
+      else console.log("note no computer is named in the settings (device), so chats will not be linked to one");
+      c.close();
+    }
   }
   try { execFileSync("gh", ["api", `repos/${S.cr1_repo}`, "--jq", ".full_name"], { stdio: ["ignore", "pipe", "pipe"] }); line(true, "GitHub can read " + S.cr1_repo); }
   catch { line(false, "GitHub can read " + S.cr1_repo, "run gh auth login"); }
 }
-const [stepsFile] = process.argv.slice(2);
+const [stepsFile] = process.argv.slice(2).filter(a => !a.startsWith("--"));
 if (stepsFile) {
-  try { const p = validateSteps(JSON.parse(fs.readFileSync(stepsFile, "utf8"))); line(!p.length, "test set", p.join("; ")); }
+  try { const p = validateSteps(JSON.parse(fs.readFileSync(stepsFile, "utf8")), S || {}); line(!p.length, "test set", p.join("; ")); }
   catch (e) { line(false, "test set", e.message); }
 }
 process.exit(bad ? 1 : 0);

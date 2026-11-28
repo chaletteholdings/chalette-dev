@@ -1,6 +1,6 @@
 # How we build Command Room
 
-The one method every role skill reads: `cr1-start`, `cr1-board`, `cr1-review`, `cr1-spec` and `cr1-current`. Matthew reads it too. Written 2026-11-26. It changes by pull request to this repo, and Matthew merges.
+The one method every role skill reads: `cr1-start`, `cr1-board`, `cr1-handoff`, `cr1-review`, `cr1-spec` and `cr1-current`. Matthew reads it too. Written 2026-11-26. It changes by pull request to this repo, and Matthew merges.
 
 Two rules of precedence. The merge, train and release gates have one home, cr1 `ISSUES.md` section 10; this file describes the loop around them and points there rather than restating them. Where this file, or section 10, disagrees with a newer owner ruling, the ruling wins, and `cr1-current` files the fix to the older text the same day.
 
@@ -11,7 +11,7 @@ Command Room is built by Claude chats on three computers, steered by Matthew, wh
 **The five things to say.**
 
 - **"start coordinator"** (or builder, reviewer, architect): `cr1-start` opens that role on this computer.
-- **"where are we"**: `cr1-board` gives the state in a minute. **"hand over"** writes the note the next chat needs and ends with the exact line to say.
+- **"where are we"**: `cr1-board` gives the state in a minute. **"hand over"** writes the note the next chat needs and ends with the exact line to say. When a chat's context window fills, `cr1-handoff` keeps that note current and the coordinator starts its own successor ([SESSION_HANDOFF.md](SESSION_HANDOFF.md)).
 - **"review this plan"**: `cr1-review` runs an adversarial review, quick, standard or full.
 - **"spec R2"**: `cr1-spec` writes a spec in the S-form.
 - **"Matthew ruled ..."**: `cr1-current` records the ruling and updates everything it touches the same day. **"after the release"** rechecks what the team knows against the new code.
@@ -43,12 +43,13 @@ One chat, one role: a chat that builds cannot answer mid-step and fills its memo
 
 ## 2. The skills and when to say what
 
-The five build skills, all in this plugin:
+The six build skills, all in this plugin:
 
 | Skill | Say | What it does | Not this one |
 |---|---|---|---|
 | `cr1-start` | "start coordinator", "start builder" (optionally a name), "start reviewer for PR #N", "start architect", "set up this computer", "what can this computer run" | Reads this computer's settings, usage, git, the latest hand-over and the board; takes the lease for a coordinator; loads the role's instructions; says what it picks up first | "where are we" (cr1-board) |
 | `cr1-board` | "where are we", "state board", "update the board", "hand over", "write the handover", "I'm near my limit", "what's on main", "what's on Internal" | Reads and updates the state board; writes the hand-over, ending with the start line for the next chat | "start coordinator" (cr1-start) |
+| `cr1-handoff` | "check my context", "start the next coordinator", "builder handoff", and in a coordinator at every milestone | Reads the context gauge; from about 70 percent keeps the hand-over current with dated Updates; at about 85 percent the coordinator starts "Coordinator N+1" and the switch; builders write a short note at about 80 percent | "hand over" (cr1-board) |
 | `cr1-review` | "review this plan", "pressure-test this spec", "audit this plan", "adversarial review of ..." | Maps, lenses, skeptics on the serious findings (one each, or four each in a quick review), a completeness critic and a scribe; files findings in ledger form | One pull request's review inside a build (cr1-build) |
 | `cr1-spec` | "spec R2", "write the spec for #N", "spec this release", "turn this ruling into a spec" | Writes a spec in the S-form, cuts it to the cap with a summary on top, runs a critic, revises, checks nothing was lost from the long draft, lists it in its pack's index | "get #N ready" (cr1-desk) |
 | `cr1-current` | "record this ruling", "Matthew ruled ...", "recheck the findings", "what's gone stale", "after the release", "close findings for vX" | Numbers rulings and carries them where they bind the same day; runs the pin recheck and flips finding statuses per release | Filing a bug (cr1-report) |
@@ -170,6 +171,7 @@ At its top sits the standing build rules block, word for word from `cr1-spec/ref
 | A spec is about to freeze | Recheck the pins it cites; list its unanswered questions on the board |
 | A review starts | Read the same-day rulings and the latest hand-over; recheck the findings it builds on |
 | A chat nears its limit or a session ends | "hand over" |
+| A chat's context window passes about 70 percent (coordinator) or 80 percent (builder) | cr1-handoff: Updates to the hand-over, then the successor ([SESSION_HANDOFF.md](SESSION_HANDOFF.md)) |
 | Once a week | "what's gone stale" |
 
 **Banners, not deletions.** A replaced document keeps its text and gets a dated banner naming what replaces it, as `trains/CHAT_PROMPTS.md` now does for `cr1-start`. A banner is the one mechanism that has reliably stopped a retired argument from being run again.
@@ -196,6 +198,8 @@ Their one home is the rulings file's "in force now" page; this table shows them 
 | Near the weekly limit | Hand over at a clean stop: builders push and write where they stopped; work moves to the other account |
 
 The coordinator's chat costs most per turn, so it batches turns and gives every job to a fresh helper.
+
+**The context window is a separate gauge.** It is how full one chat's memory is, not the account's allowance, and it has its own thresholds in [SESSION_HANDOFF.md](SESSION_HANDOFF.md): the coordinator keeps the hand-over current from about 70 percent and starts its successor at about 85 percent; a builder writes its note at about 80 percent. A successor may run on another account with headroom.
 
 **Review sizes.**
 
