@@ -42,6 +42,21 @@ export async function connect(port) {
 
 // ---- The seat: which account the browser is signed in to, and whether the computer is connected ----
 // No backslashes in page code built from template strings: they get eaten on the way in.
+// Wait until a new chat page has stopped moving. The usage banner loads a few seconds after the
+// page and pushes the message box down, so a click aimed before it lands on nothing and the usage
+// read misses the banner (both seen live, 2026-11-27). Settled = the message box exists and the
+// + button has sat at the same place for three looks in a row.
+export async function settle(c, maxMs = 12000) {
+  const where = `(()=>{const b=document.querySelector('[data-testid="chat-input-attach"]');if(!b||!document.querySelector('div[contenteditable="true"]'))return '';const r=b.getBoundingClientRect();return Math.round(r.x)+','+Math.round(r.y)})()`;
+  let last = null, same = 0;
+  for (const t0 = Date.now(); Date.now() - t0 < maxMs;) {
+    const now = await c.ev(where);
+    same = now && now === last ? same + 1 : 0; last = now;
+    if (same >= 2) return true;
+    await sleep(700);
+  }
+  return false;
+}
 export async function accountLabel(c) {
   return await c.ev(`(()=>{const b=document.querySelector('[data-testid="user-menu-button"]');return b?b.textContent.trim():''})()`) || "";
 }
@@ -50,7 +65,7 @@ export async function accountLabel(c) {
 export async function deviceState(c, name, tick) {
   const pos = async sel => JSON.parse(await c.ev(`(()=>{const e=${sel};if(!e)return 'null';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`));
   const esc = async () => { for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); };
-  for (let k = 0; k < 20 && !(await c.ev(`!!document.querySelector('div[contenteditable="true"]')`)); k++) await sleep(500);
+  await settle(c);
   const devSel = `[...document.querySelectorAll('[role=menuitem]')].find(x=>x.textContent.includes('Devices'))`;
   let dev = null;
   for (let attempt = 0; attempt < 2 && !dev; attempt++) {

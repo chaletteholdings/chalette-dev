@@ -9,6 +9,7 @@
   "expect_plugin": "command-room",
   "stop_at_usage_percent": 95,
   "runs": 3,
+  "wait_for_person_s": 0,
   "release": "<the Command Room version installed on the account the chats run on>",
   "release_sha": "<the cr1 commit that release was cut from>",
   "results_dir": "<a private folder outside every repo for test sets and results>",

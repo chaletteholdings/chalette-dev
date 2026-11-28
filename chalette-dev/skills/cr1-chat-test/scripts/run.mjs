@@ -4,9 +4,10 @@
 // Resumes: runs already "ok" in results.json are skipped. A same-chat step whose chat broke
 // is recorded as "skipped_chain_broken", never run in a fresh chat.
 import fs from "node:fs";
-import { loadSettings, connect, sleep, folderDecision, fillPrompt, validateSteps, accountLabel, deviceState } from "./lib.mjs";
+import { loadSettings, connect, sleep, folderDecision, fillPrompt, validateSteps, accountLabel, deviceState, settle } from "./lib.mjs";
 
 const S = loadSettings();
+const S_ALLOW = S.allow_folder;
 const [stepsFile, outFile] = process.argv.slice(2);
 if (!stepsFile || !outFile) { console.log("usage: node run.mjs <steps.json> <results.json>"); process.exit(2); }
 const steps = JSON.parse(fs.readFileSync(stepsFile, "utf8"));
@@ -16,13 +17,13 @@ const results = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, "ut
 const c = await connect(S.port);
 const goto = async url => { await c.send("Page.navigate", { url }); await sleep(3500); };
 
-// The folder request is checked in the page with the same function the self-test checks.
-const ALLOW = `(()=>{const folderDecision=${folderDecision.toString()};
+// A permission request is never approved by this script: approving one is the person's to do.
+// The script only reads which folder a request names, so the result can say whether it is the
+// expected folder, and then stops that step as "needs_input".
+const FOLDER_ASKED = `(()=>{const folderDecision=${folderDecision.toString()};
   const m=(document.querySelector('main')||document.body).innerText;
   const i=m.lastIndexOf('Claude wants to use a folder on your computer'); if(i<0) return 'NO_FOLDER_PROMPT';
-  const d=folderDecision(m.slice(i), ${JSON.stringify(S.allow_folder)}); if(!d.ok) return d.why+' '+JSON.stringify(d.folders);
-  const b=[...document.querySelectorAll('main button')].find(b=>b.innerText.trim().startsWith('Allow for this session'));
-  if(!b) return 'NO_BUTTON'; b.click(); return 'ALLOWED';})()`;
+  const d=folderDecision(m.slice(i), ${JSON.stringify(S_ALLOW)}); return (d.ok?'EXPECTED_FOLDER ':d.why+' ')+JSON.stringify(d.folders);})()`;
 // folder: a folder request is waiting (the "finished" signal reads true while one waits, so check it apart).
 const STATE = `(()=>{const s=[...document.querySelectorAll('[data-is-streaming]')];const last=s[s.length-1];
   const m=(document.querySelector('main')||document.body).innerText;
@@ -51,7 +52,7 @@ const LIMIT = `(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('[
 const SIGNED_OUT = `/\\/login|\\/signup/.test(location.pathname)`;
 
 async function ask(prompt, timeoutS, sameChat) {
-  if (!sameChat) await goto("https://claude.ai/new");
+  if (!sameChat) { await goto("https://claude.ai/new"); await settle(c); }
   if (await c.ev(SIGNED_OUT)) return { status: "signed_out" };
   if (await c.ev(HUMANCHECK)) return { status: "human_check" };
   const used = await c.ev(USAGE);
@@ -65,34 +66,43 @@ async function ask(prompt, timeoutS, sameChat) {
   if (!focused) return { status: "no_composer" };
   await c.send("Input.insertText", { text: prompt });
   await sleep(600);
-  const clicked = await c.ev(`(()=>{const b=document.querySelector('[data-testid="chat-input-send"]')||document.querySelector('button[aria-label*="Send"]');if(b&&!b.disabled){b.click();return true}return false})()`);
-  if (!clicked) return { status: "no_send_button" };
+  // A scripted .click() on the send button did nothing on one account (2026-11-27), so use a real
+  // mouse click, then check the message left the box; one retry.
+  const sendPos = `(()=>{const b=document.querySelector('[data-testid="chat-input-send"]')||document.querySelector('button[aria-label*="Send"]');if(!b||b.disabled)return 'null';const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`;
+  const userBefore = await c.ev(`document.querySelectorAll('[data-testid="user-message"]').length`), newChat = !sameChat;
+  let went = false;
+  for (let attempt = 0; attempt < 2 && !went; attempt++) {
+    const p = JSON.parse(await c.ev(sendPos));
+    if (!p) return { status: "no_send_button" };
+    await c.clickAt(p[0], p[1]);
+    for (let k = 0; k < 8 && !went; k++) { await sleep(1000); went = await c.ev(`(()=>document.querySelectorAll('[data-testid="user-message"]').length>${userBefore}||(${newChat}&&!location.pathname.endsWith('/new')))()`); }
+  }
+  if (!went) return { status: "not_sent", note: "the message stayed in the box after two clicks on send" };
   const t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
-  let stable = 0, lastLen = -1, st = null, allowed = [], allowNote = null, allowedOnce = false;
+  let stable = 0, lastLen = -1, st = null, approvedByPerson = [], allowNote = null, waitedFrom = 0;
   while (secs() < timeoutS) {
     await sleep(2000);
     st = JSON.parse(await c.ev(STATE));
     if (st.folder || st.ni) {
-      if (st.folder && !allowedOnce) {
-        const a = await c.ev(ALLOW);
-        if (a === "ALLOWED") { allowed.push(secs()); allowedOnce = true; stable = 0; lastLen = -1; await sleep(3000); continue; }
-        allowNote = a;
-      }
-      if (st.folder && allowedOnce) allowNote = "a second folder request after one was allowed";
-      if (allowNote || st.ni) break;
+      // Wait a little for a person at the screen to approve; never click it here.
+      if (st.folder && !allowNote) { allowNote = "a folder request is waiting for a person: " + await c.ev(FOLDER_ASKED); waitedFrom = secs(); }
+      if (st.ni && !st.folder && !allowNote) { allowNote = "a permission request is waiting for a person"; waitedFrom = secs(); }
+      if (secs() - waitedFrom < Number(S.wait_for_person_s || 0)) continue;
+      break;
     }
+    if (allowNote) { approvedByPerson.push(secs()); allowNote = null; stable = 0; lastLen = -1; }
     if (st.n > before && done(st)) { stable = st.len === lastLen ? stable + 1 : 0; if (stable >= 2 && st.len > 0) break; }
     lastLen = st.len;
     const lim = await c.ev(LIMIT); if (lim) return { status: "limit", note: lim, seconds: secs() };
   }
   const answer = await c.ev(ANSWER);
-  if (st && (st.ni || st.folder)) return { status: "needs_input", seconds: secs(), answer, url: st.url, allow_note: allowNote, folder_allowed_at: allowed };
+  if (st && (st.ni || st.folder)) return { status: "needs_input", seconds: secs(), answer, url: st.url, allow_note: allowNote, approved_by_person_at: approvedByPerson };
   const finished = st && st.n > before && done(st);
-  return { status: finished ? "ok" : "timeout", seconds: secs(), answer, url: st?.url, folder_allowed_at: allowed, ...(st && !st.rows ? { note: "page markup changed: no transcript rows, finished by steady length only" } : {}) };
+  return { status: finished ? "ok" : "timeout", seconds: secs(), answer, url: st?.url, approved_by_person_at: approvedByPerson, ...(st && !st.rows ? { note: "page markup changed: no transcript rows, finished by steady length only" } : {}) };
 }
 
 // The seat first (owner ruling 2026-11-27): say which account this is, and stop if it is not the one in the settings.
-await goto("https://claude.ai/new");
+await goto("https://claude.ai/new"); await settle(c);
 const acct = await accountLabel(c);
 if (S.account_label && !acct.includes(S.account_label)) { console.log(`FATAL: this browser is signed in as "${acct}", and the settings expect an account whose label contains "${S.account_label}".`); c.close(); process.exit(2); }
 console.log(`account: ${acct || "unknown"} | computer: ${S.device || "none set"} | release expected: ${S.release}`);
@@ -102,7 +112,7 @@ console.log(`account: ${acct || "unknown"} | computer: ${S.device || "none set"}
 const RUNS = Number(S.runs || 3);
 const latest = (id, k) => [...results].reverse().find(r => r.id === id && (r.run || 1) === k);
 const chains = []; for (const s of steps) { if (!s.same_chat) chains.push([s]); else chains[chains.length - 1].push(s); }
-const STOP = ["human_check", "limit", "no_composer", "signed_out", "device_not_connected"];
+const STOP = ["human_check", "limit", "no_composer", "signed_out", "device_not_connected", "not_sent"];
 outer: for (const chain of chains) {
   const n = chain[0].version_probe ? 1 : RUNS;
   for (let k = 1; k <= n; k++) {

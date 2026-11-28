@@ -40,9 +40,10 @@ The scripts are in `scripts/` beside this file. Node 22 or later, the `gh` comma
 |---|---|
 | `port` | Chrome's DevTools port (9333 by habit) |
 | `account_label` | Text the account's menu button shows (its name and plan). The run stops if the browser is signed in to any other account. |
+| `wait_for_person_s` | How long a step waits for a person to approve a permission request before it stops (0 by default: stop at once). |
 | `runs` | How many times each step runs, each in a fresh chat. 3, the bar for a pass. |
 | `test_recipients` | The only addresses a test may send to: Matthew's and Erick's. A test set that names any other address is refused. |
-| `allow_folder` | The one folder the runner may allow when a chat asks to use a folder. Any other folder, or a request naming two, is refused and the step stops at "needs input". |
+| `allow_folder` | The folder the tests work in, as the chat's computer names it. The script never approves a permission request: when a chat asks to use a folder, it reads which folder is asked for, records whether it is this one, and stops that step for a person. |
 | `folder_label`, `computer_label` | How prompts name the folder and the computer (`{folder_label}`, `{computer}`) |
 | `device` | This computer's name as the chat's + then Devices menu lists it. The runner ticks it in every new chat and stops if it reads "Not connected". |
 | `stop_at_usage_percent` | The run stops before a chat once the page says weekly usage is at or above this (95 by default). |
@@ -104,7 +105,8 @@ In chat, lead with the outcome: how many closed (with links) and how many need a
 ## 4. Rules
 
 - Command Room Internal only. If the version step names another release, or another plugin answers, nothing closes.
-- Never type a password, a code or a key. Never allow any folder but `allow_folder`.
+- Never type a password, a code or a key.
+- **Never approve a permission request.** A folder request, or any other "Allow" a chat shows, is the person's to click, and the chat's permission mode is the person's to set. The script stops the step as `needs_input` and says what is waiting. With `wait_for_person_s` set, it waits that long for a person at the screen to approve, then goes on by itself. For runs with nobody at the screen, the person first gives the chats standing access to the folder themselves (a project or a task with the folder attached).
 - A test sends only to `test_recipients`. Test data written to a real book is named "(delete me)", announced before it is written and removed after.
 - No client data leaves this computer: results stay in `results_dir`; comments carry step ids, verdicts and the release only.
 - Never mark a test passed that did not run. A step that timed out, stopped at a folder request or was skipped is a FAIL or NOT RUN, and says so.
