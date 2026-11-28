@@ -18,6 +18,17 @@ def test_a_team_members_pass_ends_at_ready_to_close():
     assert "@chaletteholdings" in team
 
 
+def test_erick_closes_only_a_clean_pass_from_his_own_account():
+    """Erick may close a clean pass that is not outward or private (owner ruling 2026-11-27, chalette-dev#42)."""
+    text = _test_skill()
+    erick = text[text.index("**Erick's clean pass:**"):text.index("**A team member's pass:**")]
+    assert "`erick559`" in erick and "gh api user --jq .login" in erick  # the account, not a person's word
+    assert "All six checks in section 6 hold" in erick
+    assert "Nothing outward, nothing private" in erick
+    assert "@chaletteholdings reopen if this is wrong" in erick
+    assert "is not his to close" in erick  # partial, flaky, outward or private goes to Matthew
+
+
 def test_only_matthews_word_closes_in_the_sign_off():
     text = _test_skill()
     sign_off = text[text.index("## 6. Matthew's sign-off"):text.index("## 7. Backlog review")]  # v0.9.7: section 7 has its own close

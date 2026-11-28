@@ -18,7 +18,7 @@ These skills are shared by the team (the chalette-dev plugin). Work out who is r
 Say who in one line in the first reply ("Running as Matthew, from the GitHub account."), so a wrong guess shows at once. If the person says otherwise, their word stands for the rest of the chat. If none of the three can be read, never assume: say `FATAL: operator profile unreadable` in one line, then ask once, "Matthew, Erick, or someone else on the team?", and go on with the answer.
 
 - **Matthew (`m`):** everything below as written. He confirms what gets filed, decides what is ready to build, merges, and closes an issue on a passing test.
-- **Erick, or any other team member:** the same steps, with Matthew's decisions turned into proposals. File it with the label `question` and the line "Proposed by <their name>, Matthew to confirm." (<their name> comes from `gh api user --jq '.name // .login'`.) Never close an issue: post the test result and tag Matthew. Never post a build brief as decided; post it as "Proposed by <their name>, Matthew to confirm."
+- **Erick, or any other team member:** the same steps, with Matthew's decisions turned into proposals. File it with the label `question` and the line "Proposed by <their name>, Matthew to confirm." (<their name> comes from `gh api user --jq '.name // .login'`.) Never close an issue: post the test result and tag Matthew. The one exception is Erick's clean pass in cr1-test section 4. Never post a build brief as decided; post it as "Proposed by <their name>, Matthew to confirm."
 - Where the text says "Matthew" as the person you are talking to, talk to whoever is running it. Where it cites a ruling ("Matthew, 2026-10-04"), the ruling stands for everyone.
 
 ## 1. "What needs me" (the queue)
@@ -133,6 +133,12 @@ Evidence:
 
 **Matthew's own pass:** Matthew closes on a pass (his ruling, 2026-10-04). Close it: `gh api -X PATCH repos/chaletteholdings/cr1/issues/N -f state=closed -f state_reason=completed`. Remove the label: `gh api -X DELETE "repos/chaletteholdings/cr1/issues/N/labels/needs%20UAT"`.
 
+**Erick's clean pass:** Erick may close a pass himself (owner ruling, 2026-11-27, chalette-dev#42), whether he ran the test or Claude ran it for him. Check the account, not the person's word: `gh api user --jq .login` must be `erick559`. He closes only when both are true:
+1. **It holds.** All six checks in section 6 hold: right build, 3 of 3 runs, a log for every run, evidence for every pass criterion, neighbours checked, scrub clean. Where the fix writes to the book, the evidence includes the book's own record, not only what the page shows.
+2. **Nothing outward, nothing private.** The fix and the test send nothing a client or contact sees (mail, chases, drafts, invites), and touch no privacy (hidden or off-limits names, name screens, personal ties).
+
+Then put `Tested by Erick` (or `Tested by Claude for Erick`) on the first line after the header, and end the comment with `Closed by Erick under the 2026-11-27 ruling. @chaletteholdings reopen if this is wrong.` Remove `needs UAT` and close, with the two calls above. Anything else, a partial, a flaky run, anything outward or private, or any doubt, is not his to close: it follows the team member's pass below, or the fail report.
+
 **A team member's pass:** never close. Put `Tested by <their name>` on the first line after the header, and end the comment with `@chaletteholdings ready for your sign-off.` Then swap the labels: remove `needs UAT` (the call above) and add `ready to close`, `gh api repos/chaletteholdings/cr1/issues/N/labels -f "labels[]=ready to close"`. The issue stays assigned to them, so the record shows who tested it. Matthew signs off in section 6 (his ruling, 2026-10-26, cr1#448).
 
 ### Fail or partial: a full report, every time
@@ -192,7 +198,7 @@ REST only (GraphQL is blocked). If `gh` can't reach the repo in a cloud session,
 
 ## 5. Reply
 
-One line per test: `#N pass, closed` (Matthew), `#N pass, waiting for Matthew's sign-off` (a team member) or `#N fail, full report posted, back to build`, plus the next item in the queue and its estimated minutes.
+One line per test: `#N pass, closed` (Matthew), `#N pass, closed by Erick` (Erick's clean pass), `#N pass, waiting for Matthew's sign-off` (a team member) or `#N fail, full report posted, back to build`, plus the next item in the queue and its estimated minutes.
 
 ## 6. Matthew's sign-off on a team member's pass
 

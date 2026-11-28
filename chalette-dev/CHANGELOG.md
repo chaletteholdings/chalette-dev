@@ -2,6 +2,16 @@
 
 (Release history before v0.3.0 is at the bottom of this file, moved out of `plugin.json` on 2026-10-24.)
 
+## v0.10.1 (2026-11-27): Erick may close a clean pass
+
+Erick asked for the right to close the clean wins himself, so the test pile moves without every pass waiting for Matthew. Matthew merging this is the ruling.
+
+- **cr1-test section 4, "Erick's clean pass" (new):** from the `erick559` account only, Erick (or Claude testing for him) may close a pass when all six section 6 checks hold, the book's own record is checked where the fix writes data, and nothing in the fix or the test is outward (mail, chases, drafts, invites) or private (hidden names, name screens, personal ties). The close comment ends "@chaletteholdings reopen if this is wrong." A partial, a flaky run, anything outward or private, or any doubt still goes to Matthew. Section 5's reply gains "closed by Erick".
+- **"Who is running this" (cr1-test, cr1-report, cr1-scrub, cr1-desk):** the team-member line names this one exception, the same words in all four, as the test requires.
+- **docs/AGENT_UAT_PROPOSAL.md (new):** why, the flow as a diagram and in words, the first day's results, the labels added on cr1 that day (two duplicate existing ones), and four questions for Matthew.
+- **tests/test_signoff.py:** pins Erick's rule: the account check, the six checks, nothing outward or private, the reopen line, and that anything else is not his to close.
+- **Verified:** every test that runs without pytest passes here (37; the 12 that need pytest's own helpers run in toolkit-guard on this pull request). The changed files scan clean with cr1-scrub against a real book's names.
+
 ## v0.10.0 (2026-11-27): the build method and five build skills
 
 Matthew asked for the way Command Room is built to become skills, with the easiest setup for him: no start prompt written by hand for any chat, and what we know kept current over time. Until now each role's start prompt was written by hand per chat, and the Nov 11 prompts in the repo had drifted from how the build runs.
