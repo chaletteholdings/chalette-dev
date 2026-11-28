@@ -7,6 +7,16 @@ description: "Use when Matthew, Erick or Isabella wants to test a Command Room 1
 
 A fix is built with cr1-build, checked by a fresh reviewer, and merged by Matthew. Then, for a `critical` fix only, a person confirms it in the real product: Matthew, or a team member (Erick, Isabella) whose pass Claude checks and Matthew signs off before it closes (section 6). Every other merged fix is tested by use and closed by its builder on merge (owner ruling, 2026-11-06); a problem found in use is filed with "report this". This skill makes the confirming fast: it tells the tester where to go, what to type and what a pass looks like, then writes the result back in the repo's fixed shape. A failed test gets the same complete write-up as a bug filed with cr1-report, so whoever builds the next attempt never has to ask what happened. Rules: sections 7 and 12 of `ISSUES.md` at the root of `chaletteholdings/cr1`.
 
+## Rulings of 2026-11-27 (read first)
+
+Matthew's rulings of 2026-11-27 are written in `ISSUES.md` section 12 on cr1 (cr1#1911). Where a step below disagrees, they win.
+
+- **Where.** A test that closes an issue runs on Command Room Internal, the `command-room` plugin Matthew releases, on a version that contains the fix. The staging plugin `cr` is for looking, not for closing.
+- **One bar, a clean pass,** the same for a script, for Claude driving the page, for Erick and for Matthew: the six checks of section 6, and, where the fix writes, the book's own record read after the test, not only what the page or the chat says.
+- **Book check and report.** After a test that writes, read the book's record (the main log and each computer's side log under `_hq/data/computers/`). Then send Matthew and Erick each a Slack message saying what the test wrote to the book and what is registered there now. GitHub gets shapes only (`ISSUES.md` section 0).
+- **Conduct.** The live folder and the connectors may be used. The only thing a test may send is a message between Matthew and Erick. Never send, reply, chase or invite anyone else, even when the fix under test is about sending: test it with the two of them as the recipients. Test data in a real book is named "(delete me)", announced before it is written and removed after.
+- **Not clean.** A partial, a flaky run or any doubt gets the label `needs review` and is assigned to Matthew or Erick.
+
 ## Who is running this
 
 These skills are shared by the team (the chalette-dev plugin). Work out who is running them in this order and stop at the first answer:
@@ -23,8 +33,12 @@ Say who in one line in the first reply ("Running as Matthew, from the GitHub acc
 
 ## 1. "What needs me" (the queue)
 
-List open issues waiting on a person's test. A test is owed only on a `critical` fix (owner ruling, 2026-11-06; the label is set by cr1-report at filing, and the issue's first line names the test it met):
-- labels `critical` and `needs UAT` together: `gh api "repos/chaletteholdings/cr1/issues?state=open&labels=critical,needs%20UAT&per_page=100"`
+List what needs a person, and nothing else (owner ruling, 2026-11-27, cr1#1911). A test is owed only on a `critical` fix (owner ruling, 2026-11-06; the label is set by cr1-report at filing, and the issue's first line names the test it met), and a script or Claude at the page takes it first where one can:
+- open issues labelled `needs review` and assigned to the person running this (tested, and a person must look): `gh api "repos/chaletteholdings/cr1/issues?state=open&labels=needs%20review&per_page=100"`, keeping the ones assigned to them;
+- open `critical` issues labelled `needs UAT` and `test: person` (a person's test by nature), once the fix is on Internal;
+- until every issue carries a `test:` label, also labels `critical` and `needs UAT` together with no `test:` label, marked "(no test lane yet)": `gh api "repos/chaletteholdings/cr1/issues?state=open&labels=critical,needs%20UAT&per_page=100"`
+
+An issue labelled `test: chat` or `test: page` is the testers' work first (cr1-chat-test, or Claude driving the page) and is not listed here until a tester puts it in `needs review`.
 - plus any open `critical` issue whose latest fix comment starts **Please verify the fix** and has no later UAT result. Read comments with `gh api repos/chaletteholdings/cr1/issues/N/comments`.
 
 An open issue that carries `needs UAT` without `critical` is not in the queue and is not owed a test. Do not list it as work. Count those in one closing line, "<n> merged fixes carry needs UAT without critical; say *sort them*", and on "sort them" read each against the four tests in cr1-report section 1a: one that meets a test gets `critical` and its Critical line in a comment and joins the queue; the rest close on the builder's verification with the comment "Closed on merge: not critical (ISSUES.md section 7, owner ruling 2026-11-06). Refile from use with *report this* if it comes back." and `needs UAT` removed. Matthew closes; a team member proposes the sort in a comment and tags him.
@@ -133,11 +147,11 @@ Evidence:
 
 **Matthew's own pass:** Matthew closes on a pass (his ruling, 2026-10-04). Close it: `gh api -X PATCH repos/chaletteholdings/cr1/issues/N -f state=closed -f state_reason=completed`. Remove the label: `gh api -X DELETE "repos/chaletteholdings/cr1/issues/N/labels/needs%20UAT"`.
 
-**Erick's clean pass:** Erick may close a pass himself (owner ruling, 2026-11-27, chalette-dev#42), whether he ran the test or Claude ran it for him. Check the account, not the person's word: `gh api user --jq .login` must be `erick559`. He closes only when both are true:
+**Erick's clean pass:** Erick may close a pass himself (owner ruling, 2026-11-27, chalette-dev#42), whether he ran the test or Claude ran it for him. Check the account, not the person's word: `gh api user --jq .login` must be `erick559`. He closes only when both are true (the second was loosened by Matthew on 2026-11-27, cr1#1911):
 1. **It holds.** All six checks in section 6 hold: right build, 3 of 3 runs, a log for every run, evidence for every pass criterion, neighbours checked, scrub clean. Where the fix writes to the book, the evidence includes the book's own record, not only what the page shows.
-2. **Nothing outward, nothing private.** The fix and the test send nothing a client or contact sees (mail, chases, drafts, invites), and touch no privacy (hidden or off-limits names, name screens, personal ties).
+2. **Sends stay between Matthew and Erick.** A fix that sends or touches privacy may be closed too, when every send in the test went only between Matthew and Erick, no hidden or off-limits name was written into a real book to test it, and the pass comment says so in one line.
 
-Then put `Tested by Erick` (or `Tested by Claude for Erick`) on the first line after the header, and end the comment with `Closed by Erick under the 2026-11-27 ruling. @chaletteholdings reopen if this is wrong.` Remove `needs UAT` and close, with the two calls above. Anything else, a partial, a flaky run, anything outward or private, or any doubt, is not his to close: it follows the team member's pass below, or the fail report.
+Then put `Tested by Erick` (or `Tested by Claude for Erick`) on the first line after the header, and end the comment with `Closed by Erick under the 2026-11-27 ruling. @chaletteholdings reopen if this is wrong.` Remove `needs UAT` and close, with the two calls above. Anything else, a partial, a flaky run, a send to anyone but Matthew or Erick, or any doubt, is not his to close: it follows the team member's pass below, or the fail report.
 
 **A team member's pass:** never close. Put `Tested by <their name>` on the first line after the header, and end the comment with `@chaletteholdings ready for your sign-off.` Then swap the labels: remove `needs UAT` (the call above) and add `ready to close`, `gh api repos/chaletteholdings/cr1/issues/N/labels -f "labels[]=ready to close"`. The issue stays assigned to them, so the record shows who tested it. Matthew signs off in section 6 (his ruling, 2026-10-26, cr1#448).
 
