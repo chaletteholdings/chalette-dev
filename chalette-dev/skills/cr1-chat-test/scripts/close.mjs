@@ -4,7 +4,7 @@
 // An issue closes only when ALL of these hold, else it goes to the review list:
 //   1. its verdict is CLEAR PASS (lib.mjs rollUp)
 //   2. the run's version step named the release in the settings
-//   3. the issue is open on cr1
+//   3. the issue is open on cr1 and carries no label that means a person decides (HOLD_LABELS)
 //   4. every merged pull request that references the issue is inside the release commit
 //   5. the comment text scans clean with cr1-scrub
 //   6. the person running it is Matthew (owner ruling 2026-11-27: clear passes close on their own)
@@ -20,6 +20,7 @@ if (!scoredFile) { console.log("usage: node close.mjs <results_scored.json> [--a
 const APPLY = flag === "--apply";
 const R = S.cr1_repo;
 const run = JSON.parse(fs.readFileSync(scoredFile, "utf8"));
+const HOLD_LABELS = S.hold_labels || ["programme", "needs-owner", "needs-erick", "blocked", "uat-blocked", "needs evidence", "question"];
 const gh = (...a) => execFileSync("gh", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const ghJson = (...a) => JSON.parse(gh("api", ...a) || "null");
 
@@ -78,6 +79,9 @@ for (const issue of run.issues) {
   if (!run.version_confirmed) { hold(`passed, but the run did not prove it was on release ${S.release}`); continue; }
   const st = ghJson(`repos/${R}/issues/${issue.issue}`);
   if (st.state !== "open") { hold(`passed; already ${st.state} on cr1`); continue; }
+  // Labels that mean a person decides. `programme` is "a person's test; never auto-closed".
+  const stop = (st.labels || []).map(l => l.name).filter(n => HOLD_LABELS.includes(n));
+  if (stop.length) { hold(`passed; labelled ${stop.join(", ")}, so a person closes it`); continue; }
   let fix; try { fix = fixInsideRelease(issue.issue); } catch (e) { hold("passed; could not read the fix from GitHub: " + String(e.message).slice(0, 120)); continue; }
   if (!fix.ok) { hold("passed; " + fix.why); continue; }
   const body = comment(issue, fix);
