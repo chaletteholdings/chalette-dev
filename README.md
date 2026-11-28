@@ -15,6 +15,12 @@ As of v0.8.0 (2026-10-22) the skills target cr1. Command Room 2 was retired that
 | `cr1-test` | "what needs me", "test #N" | Your acceptance test on a fix: a short script, the original failure run 3 times, the result posted to the issue. |
 | `cr1-desk` | "what's pending to build", "get #N ready" | Everything pending in plain language from the client's side, and a short multiple-choice briefing that becomes the build brief. |
 
+## The chat test (v0.12.0)
+
+| Skill | Say | What it does |
+|---|---|---|
+| `cr1-chat-test` | "run the chat tests", "chat-test #N", "run the browser tests" | The acceptance test without a person at the keyboard. Writes a test set from the cr1 issues waiting on a test, types each prompt into a real claude.ai chat through a test Chrome on the Command Room Internal plugin, reads which skill and plugin answered, and scores every step. Clear passes close on cr1 with the evidence; everything else comes back as one review list. Runs in Claude Code on a computer with Chrome and Node. Its settings live in `chalette-dev/config/chat-test.local.json`, never committed; `chat-test.example.json` shows the shape. |
+
 ## The build skills (v0.10.0, cr1-handoff v0.11.0)
 
 Six skills run the build itself, so nobody writes a start prompt by hand. All six read one method, [docs/BUILD_METHOD.md](docs/BUILD_METHOD.md), and each does one job.

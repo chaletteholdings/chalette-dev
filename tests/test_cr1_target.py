@@ -28,8 +28,12 @@ TOOLKIT = ["battery", "bug-regression-suite", "synthetic-workspace-runtime-test"
 BUILD = ["cr1-start", "cr1-board", "cr1-handoff", "cr1-review", "cr1-spec", "cr1-current"]
 
 
+# The chat test runner (v0.11.0, chalette-dev#40): acceptance tests in a browser chat.
+TESTING = ["cr1-chat-test"]
+
+
 def test_every_skill_is_listed_here():
-    assert sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")) == sorted(NAMES + TOOLKIT + BUILD)
+    assert sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")) == sorted(NAMES + TOOLKIT + BUILD + TESTING)
 
 
 def test_no_skill_answers_to_the_old_cr_test_name():
@@ -51,7 +55,7 @@ def test_toolkit_skills_carry_the_team_fence():
     assert not missing, missing
 
 
-@pytest.mark.parametrize("name", NAMES + BUILD)
+@pytest.mark.parametrize("name", NAMES + BUILD + TESTING)
 def test_frontmatter_name_matches_folder(name):
     assert re.search(rf'^name: "?{name}"?$', _text(name), re.M)
 

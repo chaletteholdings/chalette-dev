@@ -1,6 +1,6 @@
 ---
 name: "cr1-test"
-description: "Use when Matthew, Erick or Isabella wants to test a Command Room 1 fix that is waiting on a test: 'what needs me', 'what do I need to test', 'test #N', 'verify the fix', 'UAT'. Gives a short script of what to type and what to look for, then records pass, flaky or fail on the GitHub issue in chaletteholdings/cr1. Also Matthew's sign-off on a team member's pass: 'what needs my sign-off', 'check the pass on #N', 'close all that hold'. Also 'backlog review': lists backlog tickets over 30 days old to close in one word. Does NOT fire on 'report this' (cr1-report) or 'what's pending to build' (cr1-desk)."
+description: "Use when Matthew, Erick or Isabella wants to test a Command Room 1 fix that is waiting on a test: 'what needs me', 'what do I need to test', 'test #N', 'verify the fix', 'UAT'. Gives a short script of what to type and what to look for, then records pass, flaky or fail on the GitHub issue in chaletteholdings/cr1. Also Matthew's sign-off on a team member's pass: 'what needs my sign-off', 'check the pass on #N', 'close all that hold'. Also 'backlog review': lists backlog tickets over 30 days old to close in one word. Does NOT fire on 'report this' (cr1-report), 'what's pending to build' (cr1-desk) or 'run the chat tests' (cr1-chat-test)."
 ---
 
 # cr1 test

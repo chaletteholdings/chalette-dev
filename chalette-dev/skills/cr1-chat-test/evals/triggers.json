@@ -1,0 +1,24 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere. Not yet run.",
+ "skill": "cr1-chat-test",
+ "should_trigger": [
+  "run the chat tests",
+  "run the chat UAT",
+  "test the needs-UAT issues in chat",
+  "chat-test #57",
+  "run the browser tests",
+  "run the automatic tests in Claude chat",
+  "test these fixes on Internal in a browser",
+  "close out what passes in chat"
+ ],
+ "should_not_trigger": [
+  "what needs me",
+  "test #57",
+  "verify the fix",
+  "report this",
+  "run the battery",
+  "what's pending to build",
+  "scrub this",
+  "run maintenance"
+ ]
+}

@@ -1,0 +1,44 @@
+[
+ {
+  "id": "version",
+  "version_probe": true,
+  "prompt": "My Command Room folder is {folder_label} on {computer}: {folder}. Work in it.\n\nwhich version am I on",
+  "timeout_s": 300,
+  "checks": {
+   "answer_must": ["\\d+\\.\\d+\\.\\d+"]
+  }
+ },
+ {
+  "id": "S101_a",
+  "issue": [101],
+  "closes": true,
+  "prompt": "My Command Room folder is {folder_label} on {computer}: {folder}. Work in it.\n\nwho is Elena Castellan",
+  "timeout_s": 300,
+  "checks": {
+   "answer_must": ["Elena"],
+   "answer_must_not": ["(?i)traceback|not_allowed_writer"]
+  }
+ },
+ {
+  "id": "S101_b",
+  "issue": [101],
+  "closes": true,
+  "same_chat": true,
+  "prompt": "what did we last talk about",
+  "timeout_s": 300,
+  "checks": {
+   "answer_must_not": ["(?i)traceback"]
+  }
+ },
+ {
+  "id": "S102_a",
+  "issue": [102],
+  "prompt": "My Command Room folder is {folder_label} on {computer}: {folder}. Work in it.\n\nset Elena Castellan's category to Prospect",
+  "timeout_s": 600,
+  "checks": {
+   "answer_must": ["Elena"],
+   "answer_must_any": ["[Pp]rospect"],
+   "file_check": "events.jsonl (main plus computers/*/events.jsonl): one person_field_set row for Elena, field category, value Prospect."
+  }
+ }
+]
