@@ -47,7 +47,7 @@ const done = st => st.streaming === "false" && !st.stop && !st.working && (st.ac
 
 // Weekly usage, as the page's own banner states it ("You've used 98% of your weekly limit").
 const USAGE = `(()=>{const m=document.body.innerText.match(/used (\\d+)% of your weekly limit/i);return m?Number(m[1]):-1})()`;
-const STOP_AT = Number(S.stop_at_usage_percent || 95);
+const STOP_AT = Number(S.stop_at_usage_percent || 97);
 
 const ANSWER = `(()=>{const s=[...document.querySelectorAll('[data-is-streaming]')];const last=s[s.length-1];return last?last.innerText:''})()`;
 const HUMANCHECK = `/verify you are human|unusual activity|checking your browser/i.test(document.body.innerText.slice(0,3000))`;

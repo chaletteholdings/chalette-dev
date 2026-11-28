@@ -47,7 +47,7 @@ The scripts are in `scripts/` beside this file. Node 22 or later, the `gh` comma
 | `allow_folder` | The folder the tests work in, as the chat's computer names it. The script never approves a permission request: when a chat asks to use a folder, it reads which folder is asked for, records whether it is this one, and stops that step for a person. |
 | `folder_label`, `computer_label` | How prompts name the folder and the computer (`{folder_label}`, `{computer}`) |
 | `device` | This computer's name as the chat's + then Devices menu lists it. The runner ticks it in every new chat and stops if it reads "Not connected". |
-| `stop_at_usage_percent` | The run stops before a chat once the page says weekly usage is at or above this (95 by default). |
+| `stop_at_usage_percent` | The run stops before a chat once the page says weekly usage is at or above this (97 by default, the owner's ruling of 2026-11-28). |
 | `expect_plugin` | The plugin that must answer, as the activity block names it: `command-room` for Internal |
 | `release`, `release_sha` | The version installed on the chat account and the cr1 commit it was cut from. A fix outside that commit never closes. |
 | `results_dir` | A private folder outside every repo: test sets, raw results, review lists |

@@ -13,6 +13,7 @@ Found on the first runs against a real seat, the evening v0.12.0 merged.
 - **Verified on a real seat:** one version question on the owner's account, linked to its computer. The message sent, the chat asked for the expected folder (the note read EXPECTED_FOLDER with the path), and the script stopped there without clicking. Self-test 54 checks; `pytest tests/` passes.
 - **`project_url` (new, optional):** fresh chats start inside a claude.ai project. Tried as a route to standing folder access and it is not one: a chat started in a project with the folder attached still asked for the folder in 4 of 5 tries, and in the fifth it ran without the folder and said so. The request offers only "Allow for this session". With `project_url` set, a prompt need not carry the `{folder}` line.
 - **Time spent waiting for a person no longer counts against a step's time limit.** Two steps timed out while the request was still waiting to be approved.
+- **The run now stops at 97% of weekly usage by default** (was 95), on the owner's ruling of 2026-11-28.
 - **Known and not fixed here:** a minimised test browser makes clicks miss; restore the window first. An account in Manual permission mode will ask for more than the folder, and the script stops at each request.
 
 ## v0.12.0 (2026-11-27): cr1-chat-test, acceptance tests in a browser chat (#40)

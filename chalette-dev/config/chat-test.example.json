@@ -7,7 +7,7 @@
   "computer_label": "<how the prompts name this computer, e.g. my test computer>",
   "device": "<this computer's name as the chat's + > Devices menu lists it>",
   "expect_plugin": "command-room",
-  "stop_at_usage_percent": 95,
+  "stop_at_usage_percent": 97,
   "runs": 3,
   "project_url": "",
   "wait_for_person_s": 0,

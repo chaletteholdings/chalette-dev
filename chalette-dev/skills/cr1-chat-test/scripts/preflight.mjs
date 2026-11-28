@@ -34,7 +34,7 @@ if (S) {
       const c = await connect(S.port);
       await c.send("Page.navigate", { url: "https://claude.ai/new" }); await sleep(2500); await settle(c);
       const used = await c.ev("(()=>{const m=document.body.innerText.match(/used (\d+)% of your weekly limit/i);return m?Number(m[1]):-1})()");
-      line(used < Number(S.stop_at_usage_percent || 95), `weekly usage is under the stop line (${used < 0 ? "no banner" : used + "%"})`, `at ${used}%, and the run stops at ${S.stop_at_usage_percent || 95}%`);
+      line(used < Number(S.stop_at_usage_percent || 97), `weekly usage is under the stop line (${used < 0 ? "no banner" : used + "%"})`, `at ${used}%, and the run stops at ${S.stop_at_usage_percent || 95}%`);
       const acct = await accountLabel(c);
       line(!S.account_label || acct.includes(S.account_label), `the account is the one in the settings (${acct || "unreadable"})`, `expected a label containing "${S.account_label}"`);
       if (S.device) { const d = await deviceState(c, S.device, false); line(d === "CONNECTED", `the computer "${S.device}" is connected to that account`, d); }
