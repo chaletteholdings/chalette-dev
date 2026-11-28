@@ -2,10 +2,15 @@
 
 (Release history before v0.3.0 is at the bottom of this file, moved out of `plugin.json` on 2026-10-24.)
 
-## v0.10.1 (2026-11-27): a proposal for Claude running UAT for a team member
+## v0.10.1 (2026-11-27): Erick may close a clean pass
 
-- **docs/AGENT_UAT_PROPOSAL.md (new), proposal only:** Erick's rules from a day of Claude running acceptance tests on his seat (browser, Update now, the book's own records, results posted to cr1). Erick signs off only on what goes outward (privacy counts as outward) and on partial passes; Claude closes other full passes with the evidence in the issue. It sets each rule against cr1-test as it stands, says where they disagree (team members never close, 3 runs with a test log, the existing `ready to close` and `blocked` labels), suggests how to fold it in, and asks Matthew four questions. Nothing in cr1-test changes until he decides.
-- **Verified:** the new file and this entry scan clean with cr1-scrub against a real book's names. `pytest tests/` was not run locally (no pytest on this computer); the toolkit-guard check runs it on this pull request. No skill text changed.
+Erick asked for the right to close the clean wins himself, so the test pile moves without every pass waiting for Matthew. Matthew merging this is the ruling.
+
+- **cr1-test section 4, "Erick's clean pass" (new):** from the `erick559` account only, Erick (or Claude testing for him) may close a pass when all six section 6 checks hold, the book's own record is checked where the fix writes data, and nothing in the fix or the test is outward (mail, chases, drafts, invites) or private (hidden names, name screens, personal ties). The close comment ends "@chaletteholdings reopen if this is wrong." A partial, a flaky run, anything outward or private, or any doubt still goes to Matthew. Section 5's reply gains "closed by Erick".
+- **"Who is running this" (cr1-test, cr1-report, cr1-scrub, cr1-desk):** the team-member line names this one exception, the same words in all four, as the test requires.
+- **docs/AGENT_UAT_PROPOSAL.md (new):** why, the flow as a diagram and in words, the first day's results, the labels added on cr1 that day (two duplicate existing ones), and four questions for Matthew.
+- **tests/test_signoff.py:** pins Erick's rule: the account check, the six checks, nothing outward or private, the reopen line, and that anything else is not his to close.
+- **Verified:** every test that runs without pytest passes here (37; the 12 that need pytest's own helpers run in toolkit-guard on this pull request). The changed files scan clean with cr1-scrub against a real book's names.
 
 ## v0.10.0 (2026-11-27): the build method and five build skills
 
