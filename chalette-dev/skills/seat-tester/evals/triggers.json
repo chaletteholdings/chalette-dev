@@ -1,0 +1,24 @@
+{
+ "_comment": "Trigger checks in the skill-creator shape: should_trigger phrases must start this skill; should_not_trigger near misses must go elsewhere. Not yet run.",
+ "skill": "seat-tester",
+ "should_trigger": [
+  "start my tester",
+  "run my tester",
+  "seat test my list",
+  "stop my tester",
+  "sync the testing desk",
+  "find my starter chats",
+  "start testing my list on my account",
+  "keep my tester running"
+ ],
+ "should_not_trigger": [
+  "run the chat tests",
+  "what needs me",
+  "test #57",
+  "run the battery",
+  "report this",
+  "what's pending to build",
+  "scrub this",
+  "chat-test #57"
+ ]
+}

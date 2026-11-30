@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import crypto from "node:crypto";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const PLUGIN_ROOT = path.resolve(HERE, "..", "..", "..");
@@ -133,6 +134,20 @@ export function validateSteps(steps, settings = {}) {
     // Owner ruling 2026-11-27: the only thing a test may send is a message between the owner and the team's tester.
     for (const m of (s.prompt || "").match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []) if (!allowed.includes(m.toLowerCase())) bad.push(`${at}: names an address that is not a test recipient`);
     if (s.sends && !allowed.length) bad.push(`${at}: a step that sends needs test_recipients in the settings`);
+    // Owner ruling 2026-11-30: anything outbound goes only to Matthew or Erick, and waits for an OK
+    // from the person whose account the run is on. Any prompt with a sending word, or a bare yes in a
+    // same chat, must be marked outbound so the runner holds it for that OK. There is no way to mark
+    // such a prompt as safe: a false alarm costs one OK click, a miss could send.
+    const people = (settings.test_people || []).map(x => String(x).toLowerCase());
+    if (s.outbound) {
+      const to = [].concat(s.outbound.to || []);
+      if (!s.outbound.what) bad.push(`${at}: outbound needs a plain "what" (for example "a reply email")`);
+      if (!to.length) bad.push(`${at}: outbound needs "to"`);
+      for (const x of to) if (!people.includes(String(x).toLowerCase()) && !allowed.includes(String(x).toLowerCase())) bad.push(`${at}: outbound goes to someone who is not a test person`);
+      const p = (s.prompt || "").toLowerCase();
+      if (to.length && !isBareConfirm(s.prompt) && !to.some(x => p.includes(String(x).toLowerCase()))) bad.push(`${at}: an outbound prompt must name who it goes to (${to.join(", ")})`);
+    } else if (mayGoOut(s.prompt)) bad.push(`${at}: the prompt may send something; mark it outbound {what, to}`);
+    if (s.cleanup && s.same_chat) bad.push(`${at}: a cleanup step starts its own chat, so a send waiting for an OK never holds it in the same chat`);
     const c = s.checks || {};
     for (const k of ["answer_must", "answer_must_any", "answer_must_not"]) {
       if (c[k] && !Array.isArray(c[k])) bad.push(`${at}: checks.${k} must be a list`);
@@ -141,6 +156,52 @@ export function validateSteps(steps, settings = {}) {
     if (!s.same_chat && !(c.answer_must || c.answer_must_any || c.manual)) bad.push(`${at}: no check at all`);
   });
   return bad;
+}
+
+// A same-chat reply that only says yes: it can confirm a send the chat proposed.
+export function isBareConfirm(prompt) {
+  return /^\s*(yes|yep|yeah|ok|okay|sure|go ahead|go for it|do it|confirm|approved?|please do|send it|that'?s fine|looks good|sounds good)\b/i.test(prompt || "");
+}
+// Words that mean a prompt may send something outside the book, or run a skill that can.
+// Loose on purpose: a false alarm costs one OK click; a miss could send.
+export function mayGoOut(prompt) {
+  // Phrases that only read (tell me, a message from, my schedule) are taken out first.
+  const p = (prompt || "").replace(/\b(tell me|show me|messages? from|e-?mails? from|mail from|my schedule|the schedule|share of)\b/gi, " ");
+  if (isBareConfirm(p)) return true;
+  return /\b(write to|close the loop|calendar|put \w+ on|send|sends|sent|reply|replies|respond|answer (the|his|her|their) (e-?mail|message|mail)|chase|nudge|ping|forward|invite|rsvp|accept|decline|e-?mail|mail|text|message|dm|slack|post|share|notify|tell|let \w+ know|follow[- ]?ups?|schedule|book (a|the|time|meeting)|meeting with|queue|draft|drafts|triage (my )?inbox|process (the|my|last|this)? ?(last )?call|apply choices|clear (my )?inbox)\b/i.test(p);
+}
+
+// One OK covers one send: one ticket, one step, one run, one prompt text. A rewritten prompt needs a
+// fresh OK. run.mjs writes this key on the waiting row; the desk's OK carries it back.
+export function approvalKey(step, run, filledPrompt) {
+  const h = crypto.createHash("sha256").update(String(filledPrompt || "")).digest("hex").slice(0, 10);
+  return [[].concat(step.issue || []).join("+"), step.id, run, h].join(":");
+}
+
+// What to do with an outbound step now.
+//   run      it has its OK and has never been tried
+//   wait     no OK yet
+//   skip     the person chose not to send it
+//   no_retry it was tried once already: never again without a person looking (it may have sent)
+export function outboundGate(step, run, key, results, approvals) {
+  if (!step.outbound) return "run";
+  const a = approvals || {};
+  if ((results || []).some(r => r.id === step.id && (r.run || 1) === run && r.attempted)) return "no_retry";
+  if ((a.skipped || []).includes(key)) return "skip";
+  if ((a.approved || []).includes(key)) return "run";
+  return "wait";
+}
+
+// The next starter chat to use: the lowest number not yet used. Starter chats are opened by a
+// person in the Claude desktop app with the folder attached, the number as the only message
+// (owner ruling 2026-11-30), so a test in one reaches the folder with nobody there.
+//   starters: { chats: { "1": url, ... }, used: [numbers] }
+export function nextStarter(starters) {
+  const used = new Set((starters?.used || []).map(Number));
+  const nums = Object.keys(starters?.chats || {}).map(Number).filter(n => Number.isInteger(n) && !used.has(n)).sort((a, b) => a - b);
+  if (!nums.length) return null;
+  const url = starters.chats[String(nums[0])];
+  return typeof url === "string" && url.startsWith("https://claude.ai/") ? { n: nums[0], url } : null;
 }
 
 // JavaScript has no inline (?i): a pattern that starts with (?i) gets the i flag instead.
@@ -177,6 +238,11 @@ export function folderNotReached(answer, activity) {
 export function scoreStep(step, row, settings) {
   const c = step.checks || {}, why = [];
   if (!row) return { verdict: "NOT RUN", why: ["no result"], answered_by: "" };
+  if (row.status === "waiting_ok") return { verdict: "NOT RUN", why: ["waiting for an OK to send"], answered_by: "" };
+  if (row.status === "skipped_by_person") return { verdict: "NOT RUN", why: ["a person chose not to send this"], answered_by: "" };
+  if (row.status === "outbound_not_retried") return { verdict: "NOT RUN", why: ["a send was tried once and is never tried again without a person looking"], answered_by: "" };
+  if (row.status === "attempting") return { verdict: "NOT RUN", why: ["the run stopped while this step was being sent"], answered_by: "" };
+  if (row.status === "held_until_send_decided") return { verdict: "NOT RUN", why: ["cleanup waits until every send in the test is decided"], answered_by: "" };
   if (row.status !== "ok") why.push("status " + row.status);
   const a = row.answer || "", act = row.activity || "";
   const { loaded, failed } = skillsIn(act);

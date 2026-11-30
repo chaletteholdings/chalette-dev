@@ -27,3 +27,9 @@ chalette-dev/config/machine.local.json
 # shows the shape. tests/test_chat_test.py asserts the local file is ignored and never tracked.
 chat-test.local.json
 chalette-dev/config/chat-test.local.json
+
+# This computer's settings for seat-tester (the desk address, which person, the Hub address):
+# per-machine, never committed. The committed config/seat-tester.example.json shows the shape.
+# tests/test_seat_tester.py asserts the local file is ignored and never tracked.
+seat-tester.local.json
+chalette-dev/config/seat-tester.local.json
