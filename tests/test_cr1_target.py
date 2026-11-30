@@ -29,7 +29,7 @@ BUILD = ["cr1-start", "cr1-board", "cr1-handoff", "cr1-review", "cr1-spec", "cr1
 
 
 # The chat test runner (v0.11.0, chalette-dev#40): acceptance tests in a browser chat.
-TESTING = ["cr1-chat-test"]
+TESTING = ["cr1-chat-test", "seat-tester"]
 
 
 def test_every_skill_is_listed_here():

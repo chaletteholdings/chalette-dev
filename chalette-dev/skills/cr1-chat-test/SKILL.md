@@ -14,7 +14,7 @@ The rules this skill follows are in `ISSUES.md` on cr1, section 12 (owner ruling
 - **One bar for a pass:** every step passes 3 of 3 runs, each in a fresh chat, on the Internal release that contains the fix. Where the fix writes, the book's own record is read after the test.
 - **A critical issue closes with no person only when two things hold:** this clean chat pass, and a code test in its fix (the closer looks for a test file in the fix's pull requests).
 - **What is not clean goes to a person:** a flaky result (1 or 2 of 3), a by-hand check, or any doubt gets `needs review`.
-- **Conduct:** the live folder and the connectors may be used. The only thing a test may send is a message between Matthew and Erick. A test set that names any other address is refused before it runs.
+- **Conduct:** the live folder and the connectors may be used. The only thing a test may send is a message between Matthew and Erick. A test set that names any other address is refused before it runs. A step that sends waits for an OK from the person whose account the run is on, and the rest of the run goes on meanwhile (owner ruling, 2026-11-30).
 
 ## 1. Who is running this
 
@@ -53,6 +53,8 @@ The scripts are in `scripts/` beside this file. Node 22 or later, the `gh` comma
 | `results_dir` | A private folder outside every repo: test sets, raw results, review lists |
 | `scrub_terms` | The terms file from step 4 |
 | `cr1_repo` | `chaletteholdings/cr1` |
+| `starters_file` | Optional. The starter chats file the seat tester writes (numbered chats a person opened in the desktop app with the folder attached). When set, every fresh chat is the next unused starter chat instead of a new chat, so no folder request waits for a click. |
+| `test_people` | The names a step's `outbound` may go to: Matthew and Erick. |
 
 ## 3. The run
 
@@ -65,6 +67,7 @@ List the open cr1 issues waiting on a test: `gh api "repos/chaletteholdings/cr1/
 - `same_chat: true` continues the previous step's chat. If that chat did not finish, the step is skipped, never run in a fresh chat.
 - `checks`: `answer_must` (every pattern), `answer_must_any` (at least one), `answer_must_not` (none). `(?i)` at the start ignores case. Patterns test wording only, so keep them loose.
 - `manual` or `file_check`: what a person, or Claude reading the files, must confirm. A step with either is never a clear pass.
+- `outbound`: a step that sends, replies, chases, forwards, invites or queues a draft to a mail tool carries `outbound: {"what": "a reply email", "to": "Erick"}`, to Matthew or Erick only. It runs only once that OK is given: until then it is recorded `waiting_ok`, the rest of its chat waits with it, and every other chat goes on. The OKs come in a file named by the `CR1_APPROVALS` environment variable (`{"approved": [step ids], "skipped": [step ids]}`). A prompt with a sending word and no `outbound` is refused before the run; one that only looks like it sends says why in `not_outbound`.
 - `closes: true` only on steps that, together, cover **every** acceptance check of the issue. Without it, a pass still goes to the review list.
 
 Take the issues labelled `test: chat` first; an issue with no `test:` label is yours to place (a typed prompt can show it, or it belongs to `test: page` or `test: person`). A test may write to the live folder when the issue needs it: name every row it writes "(delete me)" and give the step a `file_check`. Then say in one line which issues the set covers and go on.
@@ -101,7 +104,7 @@ Then `node scripts/preflight.mjs <set>`. Every line must read ok. It checks that
 
 In chat, lead with the outcome: how many closed (with links) and how many need a person. Then the review list from `<results>_review.md`, one line per issue: the result, what to look at, and the chat link. Failures come first. For each issue on the list that is not a fail, add the label `needs review` and assign it to whoever started the run. Do not post failure write-ups to cr1 on your own; offer to, per issue, in cr1-test's fail shape.
 
-**The Slack report.** After every run, send Matthew and Erick each a direct message in Slack saying what the run did on the book and what is registered there now: the folder, each row the tests wrote (kind, and the "(delete me)" name), what was removed again, and anything left behind. If the run wrote nothing, say so in one line. This message is the one send a run makes by itself; everything else a test sends goes only between the two of them.
+No Slack message after a run (owner ruling, 2026-11-30, replacing the one of 2026-11-27): the result is on the issue, and on the testing desk when the seat tester runs this.
 
 ## 4. Rules
 

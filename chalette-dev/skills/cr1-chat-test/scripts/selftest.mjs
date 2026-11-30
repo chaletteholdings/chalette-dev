@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { folderDecision, fillPrompt, validateSteps, scoreStep, scoreRuns, rollUp, skillsIn } from "./lib.mjs";
+import { folderDecision, fillPrompt, validateSteps, scoreStep, scoreRuns, rollUp, skillsIn, mayGoOut, isBareConfirm, approvalKey, outboundGate, nextStarter } from "./lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const S = { allow_folder: "C:\\Users\\sample\\Test Brains\\Juniper", folder_label: "Juniper", computer_label: "my test computer", expect_plugin: "command-room", release: "9.9.9" };
@@ -69,7 +69,7 @@ t("book: a recorded fail is a FAIL", () => assert.equal(scoreStep(wstep, { ...ok
 t("book: not recorded yet stays for a person", () => assert.equal(scoreRuns(wstep, three(ok), S).verdict, "CHECK-BY-HAND"));
 t("roll-up: a flaky step needs eyes", () => assert.equal(rollUp([step], [{ verdict: "FLAKY", why: ["2 of 3 runs passed"] }])[0].verdict, "NEEDS EYES"));
 t("sends: an address that is not a test recipient is refused", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "{folder} email " + OTHER + " now" }], { test_recipients: [ONE] }).some(p => /not a test recipient/.test(p))));
-t("sends: a test recipient is allowed", () => assert.deepEqual(validateSteps([sample[0], { ...sample[1], prompt: "{folder} email " + ONE + " now" }], { test_recipients: [ONE.toUpperCase()] }), []));
+t("sends: a test recipient is allowed", () => assert.deepEqual(validateSteps([sample[0], { ...sample[1], prompt: "{folder} email " + ONE + " now", outbound: { what: "an email", to: [ONE] } }], { test_recipients: [ONE.toUpperCase()] }), []));
 t("sends: a step that sends needs recipients in the settings", () => assert.ok(validateSteps([sample[0], { ...sample[1], sends: true }], {}).some(p => /needs test_recipients/.test(p))));
 const P = { verdict: "PASS", why: [], answered_by: "x" }, F = { verdict: "FAIL", why: ["bad"] }, H = { verdict: "CHECK-BY-HAND", why: [] };
 const probe = { id: "v", version_probe: true, prompt: "{folder} which version", checks: { answer_must: ["\\d"] } };
@@ -80,5 +80,40 @@ t("roll-up: a by-hand step needs eyes", () => assert.equal(rollUp([step, { ...st
 t("roll-up: without closes a pass still needs eyes", () => assert.equal(rollUp([{ ...step, closes: undefined }], [P])[0].verdict, "NEEDS EYES"));
 t("roll-up: a missing result is NOT RUN", () => assert.equal(rollUp([step], [{ verdict: "NOT RUN", why: [] }])[0].verdict, "NOT RUN"));
 t("roll-up: a step for two issues counts for both", () => assert.equal(rollUp([{ ...step, issue: [1, 2] }], [P]).length, 2));
+
+// Owner rulings 2026-11-30: sends wait for an OK, and fresh chats are the numbered starter chats.
+const PEOPLE = { test_people: ["Matthew", "Erick"] };
+t("outbound: a prompt that may send must be marked", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "{folder} reply to the last email from Erick" }], PEOPLE).some(p => /may send/.test(p))));
+t("outbound: marked outbound to a test person is fine", () => assert.deepEqual(validateSteps([sample[0], { ...sample[1], prompt: "{folder} reply to the last email from Erick", outbound: { what: "a reply email", to: "Erick" } }], PEOPLE), []));
+t("outbound: to anyone else is refused", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "{folder} chase Pat", outbound: { what: "a chase", to: "Pat" } }], PEOPLE).some(p => /not a test person/.test(p))));
+t("outbound: needs a plain what", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "{folder} chase Erick", outbound: { to: "Erick" } }], PEOPLE).some(p => /plain "what"/.test(p))));
+t("outbound: there is no way to mark a sending prompt safe", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "{folder} draft a reply but do not send it", not_outbound: "kept in the book" }], PEOPLE).some(p => /may send/.test(p))));
+t("outbound: the prompt must name who it goes to", () => assert.ok(validateSteps([sample[0], { ...sample[1], prompt: "{folder} reply to Pat", outbound: { what: "a reply", to: "Erick" } }], PEOPLE).some(p => /must name who/.test(p))));
+t("outbound: a bare yes in the same chat may confirm a send", () => { assert.equal(isBareConfirm("yes, go ahead"), true); assert.ok(validateSteps([sample[0], sample[1], { ...sample[2], prompt: "yes, go ahead" }], PEOPLE).some(p => /may send/.test(p))); });
+t("outbound: a bare yes marked outbound is fine without a name", () => assert.deepEqual(validateSteps([sample[0], sample[1], { ...sample[2], prompt: "yes, go ahead", outbound: { what: "the reply it drafted", to: "Erick" } }], PEOPLE), []));
+t("outbound: a cleanup step starts its own chat", () => assert.ok(validateSteps([sample[0], sample[1], { ...sample[2], prompt: "remove the test items", cleanup: true }], PEOPLE).some(p => /cleanup step/.test(p))));
+t("outbound: plain questions are not caught", () => ["who is Elena Castellan", "what did we last talk about", "which version am I on", "show my plate", "set Elena's category to Prospect", "add a note to the Sample task: call back Tuesday", "tell me about Elena", "show me messages from Erick", "what is on my schedule today", "go to the Week tab"].forEach(x => assert.equal(mayGoOut(x), false, x)));
+t("outbound: sending words are caught", () => ["send it", "reply to Erick", "chase Matthew", "forward this to Erick", "invite Erick to Friday", "email Matthew the notes", "queue a draft", "draft a reply to Erick",
+  "follow up with Erick", "let Erick know", "message Erick", "schedule a meeting with Erick", "share the notes with Erick", "DM Erick", "draft follow-ups", "process the last call", "triage my inbox", "apply choices", "yes, go ahead", "ok do it", "write to Erick", "close the loop with Erick", "put Erick on my calendar Friday", "sounds good, go"].forEach(x => assert.equal(mayGoOut(x), true, x)));
+const ob = { id: "o1", issue: 12, outbound: { what: "a reply", to: "Erick" } };
+const K = (st, k, p = "reply to Erick") => approvalKey(st, k, p);
+t("approval: one OK covers one ticket, one step, one run, one prompt", () => { const a = K(ob, 1); assert.notEqual(a, K({ ...ob, issue: 15 }, 1)); assert.notEqual(a, K(ob, 2)); assert.notEqual(a, K(ob, 1, "reply to Erick now")); assert.equal(a, K(ob, 1)); });
+t("approval: no OK yet waits", () => assert.equal(outboundGate(ob, 1, K(ob, 1), [], { approved: [] }), "wait"));
+t("approval: its own OK runs it", () => assert.equal(outboundGate(ob, 1, K(ob, 1), [], { approved: [K(ob, 1)] }), "run"));
+t("approval: another ticket's OK does not", () => assert.equal(outboundGate(ob, 1, K(ob, 1), [], { approved: [K({ ...ob, issue: 15 }, 1)] }), "wait"));
+t("approval: run 1's OK does not cover run 2", () => assert.equal(outboundGate(ob, 2, K(ob, 2), [], { approved: [K(ob, 1)] }), "wait"));
+t("approval: a skip wins over an OK", () => assert.equal(outboundGate(ob, 1, K(ob, 1), [], { approved: [K(ob, 1)], skipped: [K(ob, 1)] }), "skip"));
+t("approval: a send tried once is never tried again", () => assert.equal(outboundGate(ob, 1, K(ob, 1), [{ id: "o1", run: 1, status: "timeout", attempted: true }], { approved: [K(ob, 1)] }), "no_retry"));
+t("approval: a crash mid-send counts as tried", () => assert.equal(outboundGate(ob, 1, K(ob, 1), [{ id: "o1", run: 1, status: "attempting", attempted: true }], { approved: [K(ob, 1)] }), "no_retry"));
+t("approval: a step that sends nothing needs none", () => assert.equal(outboundGate({ id: "x" }, 1, "k", [], {}), "run"));
+t("score: a send not retried is NOT RUN", () => assert.equal(scoreStep(step, { status: "outbound_not_retried" }, S).verdict, "NOT RUN"));
+t("score: held cleanup is NOT RUN", () => assert.equal(scoreStep(step, { status: "held_until_send_decided" }, S).verdict, "NOT RUN"));
+t("score: waiting for an OK is NOT RUN, never a fail", () => assert.equal(scoreStep(step, { status: "waiting_ok" }, S).verdict, "NOT RUN"));
+t("score: a skipped send is NOT RUN", () => assert.equal(scoreStep(step, { status: "skipped_by_person" }, S).verdict, "NOT RUN"));
+const U = n => "https://claude.ai/chat/sample-" + n;
+t("starters: the lowest unused number comes next", () => assert.deepEqual(nextStarter({ chats: { "2": U(2), "1": U(1), "3": U(3) }, used: [1] }), { n: 2, url: U(2) }));
+t("starters: all used gives nothing", () => assert.equal(nextStarter({ chats: { "1": U(1) }, used: [1] }), null));
+t("starters: a link off claude.ai is never opened", () => assert.equal(nextStarter({ chats: { "1": "https://example.org/x" }, used: [] }), null));
+t("starters: numbers are compared as numbers", () => assert.equal(nextStarter({ chats: { "10": U(10), "9": U(9) }, used: ["9"] }).n, 10));
 
 console.log(`\n${n} checks passed`);

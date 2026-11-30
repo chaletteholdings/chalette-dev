@@ -4,7 +4,7 @@
 // Resumes: runs already "ok" in results.json are skipped. A same-chat step whose chat broke
 // is recorded as "skipped_chain_broken", never run in a fresh chat.
 import fs from "node:fs";
-import { loadSettings, connect, sleep, folderDecision, fillPrompt, validateSteps, accountLabel, deviceState, settle } from "./lib.mjs";
+import { loadSettings, connect, sleep, folderDecision, fillPrompt, validateSteps, accountLabel, deviceState, settle, nextStarter, approvalKey, outboundGate } from "./lib.mjs";
 
 const S = loadSettings();
 const S_ALLOW = S.allow_folder;
@@ -17,6 +17,17 @@ const steps = JSON.parse(fs.readFileSync(stepsFile, "utf8"));
 const problems = validateSteps(steps, S);
 if (problems.length) { console.log("FATAL: the test set has problems:\n- " + problems.join("\n- ")); process.exit(2); }
 const results = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, "utf8")) : [];
+// Starter chats (settings: starters_file): every fresh chat is the next unused numbered chat a
+// person opened in the desktop app with the folder attached. Marked used before it is opened, so a
+// crash never reuses one. Without the setting, a fresh chat is a new chat as before.
+const STARTERS_FILE = S.starters_file || "";
+const readStarters = () => JSON.parse(fs.readFileSync(STARTERS_FILE, "utf8"));
+if (STARTERS_FILE && !fs.existsSync(STARTERS_FILE)) { console.log("FATAL: no starter chats file at the starters_file setting. Run the seat tester's starters.mjs first."); process.exit(2); }
+// OKs for outbound steps (env CR1_APPROVALS: a file {approved: [step ids], skipped: [step ids]}).
+// A step marked outbound runs only once approved; until then it is recorded waiting_ok and the
+// rest of its chat waits with it, while every other chain goes on.
+const APPROVALS = process.env.CR1_APPROVALS && fs.existsSync(process.env.CR1_APPROVALS) ? JSON.parse(fs.readFileSync(process.env.CR1_APPROVALS, "utf8")) : { approved: [], skipped: [] };
+let starterUsed = null;
 const c = await connect(S.port);
 const goto = async url => { await c.send("Page.navigate", { url }); await sleep(3500); };
 
@@ -55,12 +66,19 @@ const LIMIT = `(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('[
 const SIGNED_OUT = `/\\/login|\\/signup/.test(location.pathname)`;
 
 async function ask(prompt, timeoutS, sameChat) {
-  if (!sameChat) { await goto(NEW_URL); await settle(c); }
+  starterUsed = null;
+  if (!sameChat && STARTERS_FILE) {
+    const st = readStarters(), next = nextStarter(st);
+    if (!next) return { status: "out_of_starters", note: "every starter chat is used: open a fresh set and run starters.mjs again" };
+    st.used = [...new Set([...(st.used || []), next.n])]; fs.writeFileSync(STARTERS_FILE, JSON.stringify(st, null, 1));
+    starterUsed = next.n;
+    await goto(next.url); await settle(c);
+  } else if (!sameChat) { await goto(NEW_URL); await settle(c); }
   if (await c.ev(SIGNED_OUT)) return { status: "signed_out" };
   if (await c.ev(HUMANCHECK)) return { status: "human_check" };
   const used = await c.ev(USAGE);
   if (used >= STOP_AT) return { status: "limit", note: `weekly usage at ${used}% (stop_at_usage_percent ${STOP_AT})` };
-  if (!sameChat && S.device) {
+  if (!sameChat && S.device && !STARTERS_FILE) {   // a starter chat already holds the folder: no device tick
     const d = await deviceState(c, S.device, true);
     if (d !== "ON") return { status: "device_not_connected", note: d };
   }
@@ -126,7 +144,7 @@ console.log(`account: ${acct || "unknown"} | computer: ${S.device || "none set"}
 const RUNS = Number(S.runs || 3);
 const latest = (id, k) => [...results].reverse().find(r => r.id === id && (r.run || 1) === k);
 const chains = []; for (const s of steps) { if (!s.same_chat) chains.push([s]); else chains[chains.length - 1].push(s); }
-const STOP = ["human_check", "limit", "no_composer", "signed_out", "device_not_connected", "not_sent"];
+const STOP = ["human_check", "limit", "no_composer", "signed_out", "device_not_connected", "not_sent", "out_of_starters", "needs_input"];
 outer: for (const chain of chains) {
   const n = chain[0].version_probe ? 1 : RUNS;
   for (let k = 1; k <= n; k++) {
@@ -142,8 +160,28 @@ outer: for (const chain of chains) {
         }
         if ((await c.ev("location.href")) !== prev.url) { await goto(prev.url); await sleep(3000); }
       }
+      // Sends (owner ruling 2026-11-30): one OK per send (ticket, step, run, prompt text), and a send
+      // is tried at most once: a timeout or a stop after it was typed may already have sent it.
+      const filled = fillPrompt(s.prompt, S), key = approvalKey(s, k, filled);
+      const gate = outboundGate(s, k, key, results, APPROVALS);
+      if (gate !== "run") {
+        const status = { wait: "waiting_ok", skip: "skipped_by_person", no_retry: "outbound_not_retried" }[gate];
+        const row = { id: s.id, run: k, issue: s.issue, at: new Date().toISOString(), status, outbound: s.outbound, ok_key: key, prompt: s.prompt, url: prev?.url };
+        results.push(row); fs.writeFileSync(outFile, JSON.stringify(results, null, 1));
+        console.log(s.id, `run ${k}`, status, gate === "wait" ? "(" + s.outbound.what + " to " + [].concat(s.outbound.to).join(", ") + ", key " + key + ")" : "");
+        prev = row; chainOk = false; continue;
+      }
+      // Cleanup waits until every send of this run is decided, so it never removes what a send needs.
+      if (s.cleanup && results.some(r => (r.run || 1) === k && r.status === "waiting_ok" && latest(r.id, k) === r)) {
+        const row = { id: s.id, run: k, issue: s.issue, at: new Date().toISOString(), status: "held_until_send_decided" };
+        results.push(row); fs.writeFileSync(outFile, JSON.stringify(results, null, 1));
+        console.log(s.id, `run ${k}`, row.status); prev = row; chainOk = false; continue;
+      }
+      if (s.outbound) { results.push({ id: s.id, run: k, issue: s.issue, at: new Date().toISOString(), status: "attempting", attempted: true, ok_key: key }); fs.writeFileSync(outFile, JSON.stringify(results, null, 1)); }
       let r;
-      try { r = await ask(fillPrompt(s.prompt, S), s.timeout_s || 300, i > 0); } catch (e) { r = { status: "error", note: String(e) }; }
+      try { r = await ask(filled, s.timeout_s || 300, i > 0); } catch (e) { r = { status: "error", note: String(e) }; }
+      if (starterUsed) r.starter = starterUsed;
+      if (s.outbound) { r.attempted = true; r.ok_key = key; }
       const row = { id: s.id, run: k, issue: s.issue, at: new Date().toISOString(), ...r };
       results.push(row); fs.writeFileSync(outFile, JSON.stringify(results, null, 1));
       prev = row; chainOk = r.status === "ok";

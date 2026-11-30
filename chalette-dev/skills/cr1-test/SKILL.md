@@ -13,7 +13,7 @@ Matthew's rulings of 2026-11-27 are written in `ISSUES.md` section 12 on cr1 (cr
 
 - **Where.** A test that closes an issue runs on Command Room Internal, the `command-room` plugin Matthew releases, on a version that contains the fix. The staging plugin `cr` is for looking, not for closing.
 - **One bar, a clean pass,** the same for a script, for Claude driving the page, for Erick and for Matthew: the six checks of section 6, and, where the fix writes, the book's own record read after the test, not only what the page or the chat says.
-- **Book check and report.** After a test that writes, read the book's record (the main log and each computer's side log under `_hq/data/computers/`). Then send Matthew and Erick each a Slack message saying what the test wrote to the book and what is registered there now. GitHub gets shapes only (`ISSUES.md` section 0).
+- **Book check and report.** After a test that writes, read the book's record (the main log and each computer's side log under `_hq/data/computers/`). Record what the test wrote and what is registered there now on the issue, in shapes only (`ISSUES.md` section 0). No Slack message after a test (owner ruling, 2026-11-30, replacing the one of 2026-11-27).
 - **Conduct.** The live folder and the connectors may be used. The only thing a test may send is a message between Matthew and Erick. Never send, reply, chase or invite anyone else, even when the fix under test is about sending: test it with the two of them as the recipients. Test data in a real book is named "(delete me)", announced before it is written and removed after.
 - **Not clean.** A partial, a flaky run or any doubt gets the label `needs review` and is assigned to Matthew or Erick.
 

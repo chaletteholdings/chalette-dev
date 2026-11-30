@@ -19,5 +19,10 @@
     "<the owner's address>",
     "<the tester's address>"
   ],
-  "cr1_repo": "chaletteholdings/cr1"
+  "cr1_repo": "chaletteholdings/cr1",
+  "starters_file": "",
+  "test_people": [
+    "Matthew",
+    "Erick"
+  ]
 }

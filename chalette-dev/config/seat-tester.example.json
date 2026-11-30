@@ -1,0 +1,8 @@
+{
+  "_comment": "The shape of this computer's settings for seat-tester, kept in chalette-dev/config/seat-tester.local.json beside this file. Gitignored and never committed (tests/test_seat_tester.py). What each key means: the table in skills/seat-tester/SKILL.md section 1. The chat settings (browser port, folder, release, starters_file) stay in chat-test.local.json.",
+  "desk_url": "<the Seat Testing Desk's claude.ai address>",
+  "person": "<Matthew or Erick, as picked with This is me on the desk>",
+  "hub_url": "<this person's own Hub page address>",
+  "poll_s": 60,
+  "routes_file": ""
+}
