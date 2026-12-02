@@ -16,7 +16,8 @@ GENERIC_DOMAINS = {"gmail.com", "yahoo.com", "icloud.com", "me.com", "outlook.co
 WORDS = {"company", "builders", "contact", "complete", "beach", "power", "group", "partners", "systems", "holdings",
          "capital", "advisors", "leaders", "school", "life", "word", "franchise", "partnership", "consulting",
          "venture", "trading", "system", "global", "brands", "clean", "labs", "solutions", "investors", "logistics",
-         "speakers", "talent", "forum", "fund", "deal", "construction", "living", "green", "place"}
+         "speakers", "talent", "forum", "fund", "deal", "construction", "living", "green", "place",
+         "project"}
 TEAM_FULL = ["Matthew Davidov", "Erick Burg", "Isabella Cardenas"]  # the team may be named; removed before scanning
 INTERNAL = ("command room", "chalette", "penelope", "new bot build", "cr56 testbot")
 
