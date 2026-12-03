@@ -91,6 +91,22 @@ def test_merge_script_sets_needs_uat_only_on_critical():
     assert script.index("merge_method") < gate < script.index("labels[]=needs UAT") < script.index("\nelse\n")
 
 
+def test_merge_script_keeps_owner_feedback_open():
+    """Owner ruling 2026-12-02: the owner's own feedback closes on his look, not on merge."""
+    script = (ROOT / "docs" / "trains" / "merge_pr.sh").read_text(encoding="utf-8")
+    fb = script.index("elif gh api repos/$R/issues/$I/labels -q '.[].name' | grep -qx 'owner feedback'; then")
+    close_branch = script.index("\nelse\n", fb)
+    branch = script[fb:close_branch]
+    assert "labels[]=needs UAT" in branch
+    assert "assignees[]=chaletteholdings" in branch
+    assert "state=closed" not in branch
+    # the owner feedback branch comes after the merge and before the branch that closes
+    assert script.index("merge_method") < fb < script.index("state_reason=completed")
+    # a critical issue that is also owner feedback is assigned to the owner too
+    crit = script.index("grep -qx critical")
+    assert "assignees[]=chaletteholdings" in script[crit:fb]
+
+
 def test_pins_can_fail():
     """Non-vacuity: the same checks reject a skill that carries the rule as prose only."""
     prose = "The tracker keeps only critical tickets. Everything else closes."

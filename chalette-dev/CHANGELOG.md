@@ -8,8 +8,9 @@ Matthew began reviewing what has been delivered to his seat on 2026-12-02 and fi
 
 - **cr1-report:** a new kind, **owner feedback**: Matthew reviewing something already on his seat. It stays a bug or a feature request and is judged in section 1a as before, and also gets the labels `owner feedback` and `test: person` and an `**Owner feedback:**` line naming what he reviewed. A round of points asks section 1a's question once for the whole round. The reply says where it goes and that it waits for his look. New trigger: "file my feedback".
 - **cr1-test:** "what needs me" lists Matthew's own feedback first, under **Your feedback**: open `owner feedback` issues with `needs UAT`, whatever their weight. Only he closes them, and "sort them" never closes one.
+- **The train's merge script** (`docs/trains/merge_pr.sh`) reads the label after the merge: an `owner feedback` issue gets a **Please look at it** comment, `needs UAT` and Matthew as assignee, and is never closed; a `critical` one that is also owner feedback is assigned to him as well. A new test pins it.
 - **Elsewhere:** the label exists on cr1 (created 2026-12-02, on the twelve tickets from his first round). The matching rule for builds (a merged owner-feedback fix stays open with `needs UAT`, assigned to Matthew) belongs to cr1's `ISSUES.md` and `cr1-build`, in a cr1 pull request; the planner and build lead rules are in the Command Center's fleet skills.
-- **Checked:** `pytest tests/`; the cr1-report description is 456 characters; the diff scans clean with cr1-scrub.
+- **Checked:** `pytest tests/` (304 passed); the cr1-report description is 456 characters; the diff scans clean with cr1-scrub.
 
 ## v0.13.0 (2026-11-30): seat-tester, and sends that wait for an OK
 
