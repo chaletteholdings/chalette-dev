@@ -1,6 +1,6 @@
 ---
 name: "cr1-report"
-description: "Use when Matthew or Erick wants something that broke, or an idea, turned into a GitHub issue on chaletteholdings/cr1 (Command Room 1) from the chat where it came up: 'report this', 'file a bug', 'feature request', 'spec it', 'send it to build'. Does NOT fire on 'scrub this' or 'scrub the repo' (cr1-scrub), 'what needs me' or 'test #N' (cr1-test), or 'what's pending to build' (cr1-desk)."
+description: "Use when Matthew or Erick wants something that broke, or an idea, turned into a GitHub issue on chaletteholdings/cr1 (Command Room 1) from the chat where it came up: 'report this', 'file a bug', 'feature request', 'spec it', 'send it to build', or a round of feedback on something delivered: 'file my feedback'. Does NOT fire on 'scrub this' or 'scrub the repo' (cr1-scrub), 'what needs me' or 'test #N' (cr1-test), or 'what's pending to build' (cr1-desk)."
 ---
 
 # cr1 report
@@ -29,6 +29,7 @@ Say who in one line in the first reply ("Running as Matthew, from the GitHub acc
 
 - **Bug:** something promised, or that used to work, does not. Label `bug`.
 - **Feature request:** Matthew wants new or different behaviour ("I want X", "spec it", "send it to build"). Label `enhancement`.
+- **Owner feedback** (owner ruling, 2026-12-02): Matthew is reviewing something already on his seat (a Hub page, a scheduled run he watched, a release) and says what is wrong or what he wants different, often as comments on the page or a round of notes ("file my feedback"). It is still a bug or a feature request, judged in section 1a like any other. Also add the label `owner feedback` and the label `test: person`, and put the line `**Owner feedback:** from his review of <what he reviewed>, <date>.` under the weight line. One issue per point, as always: a round of ten points is ten issues, each labelled. For a round, ask section 1a's question once for the whole round, one line per point with your pick (build it, keep it for later, drop it), and file on his one answer. Only when Matthew runs this; a team member's review follows their own steps, with `question`. What the label does: the planner puts it ahead of builder-filed work in its phase, and when its fix merges it stays open with `needs UAT`, assigned to Matthew, until he says it is right (cr1 `ISSUES.md` section 7).
 - **Scrub only** ("scrub this", "scrub the repo", "privacy check"): that is cr1-scrub, not this skill.
 - One problem or one feature per issue. If the chat shows two, file two issues and link them.
 - Ask only if it truly could be either. Otherwise decide and say which in the confirmation line.
@@ -45,7 +46,7 @@ The tracker keeps only critical tickets, and a merged fix is tested by use (`ISS
 A feature request meets a test only when what it asks for is one of the four (a guard against a wrong write, a confirmation before a send). Wanting something is not critical by itself.
 
 - **Meets one or more: critical.** Add the label `critical` and put one line at the top of the body naming the test, in the form `**Critical:** can close the wrong commitment` (test 1), `**Critical:** can draft to the wrong person` (test 2), `**Critical:** can put a client name in a log` (test 3), `**Critical:** can stop Maintenance` (test 4). Ask nothing about it. Name the test in the confirmation line in section 6, and go on.
-- **Meets none: normal or backlog, on the owner's word** (three weights, owner ruling 2026-11-27, cr1#1911; `ISSUES.md` Labels). Ask one question before anything is filed, in these words: "This does not meet the four tests. Build it, keep it for later, or drop it?" That question replaces "File it?" in section 6. On "build it", add the label `normal` and put the line `**Normal:** meets none of the four tests; to be built.` at the top of the body: it closes on its code test when its fix merges. On "keep it for later" (or "file it"), add the label `backlog`, give it no milestone, and put the line `**Backlog:** meets none of the four tests; filed on <who>'s word.` at the top of the body. On "drop it", post nothing and say in one line what was dropped, so it can be refiled from use with "report this" if it comes back.
+- **Meets none: normal or backlog, on the owner's word** (three weights, owner ruling 2026-11-27, cr1#1911; `ISSUES.md` Labels). Ask one question before anything is filed, in these words: "This does not meet the four tests. Build it, keep it for later, or drop it?" That question replaces "File it?" in section 6. On "build it", add the label `normal` and put the line `**Normal:** meets none of the four tests; to be built.` at the top of the body: it closes on its code test when its fix merges, except owner feedback, which waits for Matthew's look (section 1). On "keep it for later" (or "file it"), add the label `backlog`, give it no milestone, and put the line `**Backlog:** meets none of the four tests; filed on <who>'s word.` at the top of the body. On "drop it", post nothing and say in one line what was dropped, so it can be refiled from use with "report this" if it comes back.
 - **Unsure** (the chat shows the symptom but not whether it writes, sends or exposes): treat it as critical, name the test it would meet, and add "judged on <the evidence>" to the Critical line. A wrong `backlog` hides a real risk; a wrong `critical` costs one test. Matthew moves it with one word if he disagrees.
 - Exactly one of the three labels, never two, and never `critical` without the line that names the test. An issue with no weight label is read as not judged yet, never as not critical. A comment on an existing issue (section 3) judges the same way: if the issue has neither label, add the one that fits, with its line, in the comment.
 
@@ -82,7 +83,7 @@ A builder stops on an issue with no steps or no acceptance check (cr1-build chec
 
 - **Ask whoever is running this,** Matthew or Erick, one plain question for each required field the chat does not show, all in one message, before the draft. Do not ask for anything you can read yourself.
 - **Still missing after asking:** file it anyway, add the label `needs evidence`, and put a `**Missing:**` line at the top of the body naming each field still owed. Never invent a step, an error or an acceptance check to fill the form.
-- **Tested by.** Add the line `**Tested by:** code test` to a `normal` or `backlog` issue. On a `critical` issue name how its acceptance check can be shown, and add the matching label: `test: chat` (a typed prompt, its answer and the book's record show it), `test: page` (it needs the Hub page pressed), or `test: person` (judged by eye, or a scheduled run firing on its own). When unsure between two, choose the one nearer a person.
+- **Tested by.** Add the line `**Tested by:** code test` to a `normal` or `backlog` issue. On a `critical` issue name how its acceptance check can be shown, and add the matching label: `test: chat` (a typed prompt, its answer and the book's record show it), `test: page` (it needs the Hub page pressed), or `test: person` (judged by eye, or a scheduled run firing on its own). When unsure between two, choose the one nearer a person. **Owner feedback** is always judged by Matthew on his seat, whatever its weight: label `test: person` and write `**Tested by:** Matthew on his seat (and its code test)`.
 
 ## 3. Check for an existing issue
 
@@ -183,7 +184,7 @@ Show Matthew the title plus three lines (what it is, impact or outcome, labels w
 gh api repos/chaletteholdings/cr1/issues -f title="<title>" -F body=@<scratch>/issue.md -f "labels[]=bug" -f "labels[]=critical" -q .html_url
 ```
 
-Labels: `bug` or `enhancement`; `critical` (met a test) or `backlog` (filed anyway), never both and never neither; plus `question` when anyone but Matthew files it. Read the labels back (`gh api repos/chaletteholdings/cr1/issues/N/labels -q '.[].name'`) and confirm they saved. A `backlog` issue gets no milestone; a `critical` one gets a milestone only if Matthew names it.
+Labels: `bug` or `enhancement`; `critical` (met a test) or `backlog` (filed anyway), never both and never neither; plus `owner feedback` and `test: person` on Matthew's own review (section 1); plus `question` when anyone but Matthew files it. Read the labels back (`gh api repos/chaletteholdings/cr1/issues/N/labels -q '.[].name'`) and confirm they saved. A `backlog` issue gets no milestone; a `critical` one gets a milestone only if Matthew names it.
 
 - Use REST only. GraphQL (`gh issue create`, `gh pr list`) is blocked in these sessions.
 - If `gh` can't reach the repo in a cloud session, attach it with the add_repo tool (`chaletteholdings`, `cr1`) and retry once.
@@ -193,7 +194,7 @@ Labels: `bug` or `enhancement`; `critical` (met a test) or `backlog` (filed anyw
 
 ## 7. Reply
 
-One line: `Filed #N: <title>` with the link and `critical (<the test>)` or `backlog`, then, for a critical issue: "To build it, open the cr1 repo in Claude Code and say: build #N. After the merge it needs a person's test." For a backlog issue: "No test is owed on it; it waits for *backlog review*." Add the screenshot line if one is needed. No recap.
+One line: `Filed #N: <title>` with the link and `critical (<the test>)` or `backlog`, then, for a critical issue: "To build it, open the cr1 repo in Claude Code and say: build #N. After the merge it needs a person's test." For a backlog issue: "No test is owed on it; it waits for *backlog review*." For owner feedback, instead of those: "It goes ahead of builder-filed work in its phase on the Plan tab; when the fix reaches your seat it waits for your look, and it closes when you say it is right." For a round of several, one line per issue and that sentence once at the end. Add the screenshot line if one is needed. No recap.
 
 ## Never
 

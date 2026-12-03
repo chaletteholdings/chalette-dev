@@ -2,6 +2,15 @@
 
 (Release history before v0.3.0 is at the bottom of this file, moved out of `plugin.json` on 2026-10-24.)
 
+## v0.14.0 (2026-12-02): owner feedback has its own lane
+
+Matthew began reviewing what has been delivered to his seat on 2026-12-02 and filed his first round as twelve tickets. Nothing told them apart from builder-filed tickets, so they were ranked in the same pile, and a `normal` fix closed on merge without coming back to him. His ruling the same day: his feedback goes ahead of builder-filed work in its phase, and closes on his look, not on merge.
+
+- **cr1-report:** a new kind, **owner feedback**: Matthew reviewing something already on his seat. It stays a bug or a feature request and is judged in section 1a as before, and also gets the labels `owner feedback` and `test: person` and an `**Owner feedback:**` line naming what he reviewed. A round of points asks section 1a's question once for the whole round. The reply says where it goes and that it waits for his look. New trigger: "file my feedback".
+- **cr1-test:** "what needs me" lists Matthew's own feedback first, under **Your feedback**: open `owner feedback` issues with `needs UAT`, whatever their weight. Only he closes them, and "sort them" never closes one.
+- **Elsewhere:** the label exists on cr1 (created 2026-12-02, on the twelve tickets from his first round). The matching rule for builds (a merged owner-feedback fix stays open with `needs UAT`, assigned to Matthew) belongs to cr1's `ISSUES.md` and `cr1-build`, in a cr1 pull request; the planner and build lead rules are in the Command Center's fleet skills.
+- **Checked:** `pytest tests/`; the cr1-report description is 456 characters; the diff scans clean with cr1-scrub.
+
 ## v0.13.0 (2026-11-30): seat-tester, and sends that wait for an OK
 
 Matthew set the rules for automatic seat testing on 2026-11-30 and asked for a shared page where he and Erick sort and rank tickets and start testers on their own accounts. The page (the Seat Testing Desk) is a claude.ai artifact outside this repo; this version is the tester behind it.
