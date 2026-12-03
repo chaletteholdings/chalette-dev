@@ -10,7 +10,8 @@ Matthew began reviewing what has been delivered to his seat on 2026-12-02 and fi
 - **cr1-test:** "what needs me" lists Matthew's own feedback first, under **Your feedback**: open `owner feedback` issues with `needs UAT`, whatever their weight. Only he closes them, and "sort them" never closes one.
 - **The train's merge script** (`docs/trains/merge_pr.sh`) reads the label after the merge: an `owner feedback` issue gets a **Please look at it** comment, `needs UAT` and Matthew as assignee, and is never closed; a `critical` one that is also owner feedback is assigned to him as well. A new test pins it.
 - **Elsewhere:** the label exists on cr1 (created 2026-12-02, on the twelve tickets from his first round). The matching rule for builds (a merged owner-feedback fix stays open with `needs UAT`, assigned to Matthew) belongs to cr1's `ISSUES.md` and `cr1-build`, in a cr1 pull request; the planner and build lead rules are in the Command Center's fleet skills.
-- **Checked:** `pytest tests/` (304 passed); the cr1-report description is 456 characters; the diff scans clean with cr1-scrub.
+- **No other close path takes it** (from an independent review): the chat tester's `close.mjs` always holds `owner feedback`, whatever its settings; Erick's clean pass on one goes to `ready to close` for Matthew; the seat tester treats it as a person's test. The merge script now reads the labels once and, if they cannot be read after the merge, leaves the issue open and stops; before, a failed read fell through to the close, for `critical` issues too.
+- **Checked:** `pytest tests/` (307 passed, including a run of the merge script against a stand-in for `gh`: unreadable labels, owner feedback, an ordinary fix); seat-tester selftest 46 checks; the cr1-report description is 456 characters; the diff scans clean with cr1-scrub.
 
 ## v0.13.0 (2026-11-30): seat-tester, and sends that wait for an OK
 

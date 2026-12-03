@@ -9,6 +9,7 @@ let n = 0; const t = (name, f) => { f(); n++; console.log("ok", name); };
 
 t("how: a label wins over the route map", () => assert.equal(howFrom(["test: chat"], { route: "SYNTHETIC" }), "chat"));
 t("how: a person label is never run", () => assert.equal(howFrom(["test: person", "test: chat"]), "person"));
+t("how: his own feedback is never run", () => assert.equal(howFrom(["owner feedback", "test: chat"]), "person"));
 t("how: chat and page together", () => assert.equal(howFrom(["test: chat", "test: page"]), "both"));
 t("how: Hub routes are page tests", () => { assert.equal(howFrom([], { route: "HUB_PRESS" }), "page"); assert.equal(howFrom([], { route: "HUB_READ" }), "page"); });
 t("how: a made-up book is not a live-book test", () => assert.equal(howFrom([], { route: "SYNTHETIC" }), "madeup"));
