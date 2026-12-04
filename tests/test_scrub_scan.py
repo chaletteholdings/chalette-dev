@@ -125,3 +125,60 @@ def test_scan_catches_a_name_and_an_amount(tmp_path):
     kinds = {line.split("\t")[0] for line in r.stdout.splitlines()}
     assert {"NAME", "MONEY"} <= kinds
 
+
+
+# --- cr1#2473: sources and one fingerprint rule with cr1's scan.py --------------------
+
+def _isolated(tmp_path):
+    """The script copied out of the plugin, so this computer's private config never loads (no env var)."""
+    copy = tmp_path / "plugin" / "skills" / "cr1-scrub" / "scripts" / "scrub_scan.py"
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(SCRIPT.read_bytes())
+    env = {k: v for k, v in os.environ.items() if k != "CR1_SCRUB_LOCAL"}
+    return lambda *args: subprocess.run([sys.executable, str(copy), *args], capture_output=True, text=True,
+                                        encoding="utf-8", env=env)
+
+
+def _module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("scrub_scan_fp", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _many_book(root, n=25):
+    d = root / "_hq" / "data"
+    d.mkdir(parents=True)
+    people = [{"id": f"p{i}", "canonical_name": f"Zorvane{i:02d} Quillbeck"} for i in range(n)]
+    (d / "entities.json").write_text(json.dumps({"version": 1, "entities": {"people": people, "orgs": [], "threads": []}}),
+                                     encoding="utf-8")
+    return root
+
+
+def test_2473_fingerprint_is_cr1_scan_rule():
+    """The same list gives cr1 scan.py's fingerprint (review B4, SHOULD 1). The expected value was computed
+    with cr1's scripts/scrub/scan.py (`fingerprint({norm(t) ...})`) on this exact sample list."""
+    sample = [f"Zorvane{i:02d} Quillbeck's" for i in range(22)] + ["Brimtal O'Pal", "sample.example", "x@sample.example"]
+    mod = _module()
+    assert mod.fingerprint(sample) == "32cac424b154"
+    assert mod.fingerprint(list(reversed(sample))) == "32cac424b154", "order never matters"
+    assert mod.fingerprint(sample[:19]) == "-", "a short list carries a count only"
+    # removal proof: the old rule (lower() and its own prefix) gives another value for the same list
+    import hashlib
+    old = hashlib.sha256(("cr1-scrub-sources-v1\n" + "\n".join(sorted({x.strip().lower() for x in sample})))
+                         .encode("utf-8")).hexdigest()[:12]
+    assert old != "32cac424b154"
+
+
+def test_2473_sources_whole_list_matches_terms_and_prints_no_term(tmp_path):
+    run = _isolated(tmp_path)
+    book = _many_book(tmp_path / "book")
+    terms = [t for t in run("terms", "--book", str(book)).stdout.splitlines() if t.strip()]
+    out = run("sources", "--book", str(book))
+    assert out.returncode == 0, out.stderr
+    whole = next(line.split("\t") for line in out.stdout.splitlines() if line.startswith("WHOLE LIST"))
+    assert whole[1] == str(len(terms)) and whole[2] == _module().fingerprint(terms)
+    assert "Zorvane" not in out.stdout and "Quillbeck" not in out.stdout, "sources never prints a term"
+    assert "lists from\t\t\tnone" in out.stdout
+

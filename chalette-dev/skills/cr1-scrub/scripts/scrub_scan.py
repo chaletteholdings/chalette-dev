@@ -1,6 +1,9 @@
 """Scrub scan. Usage:
   python scrub_scan.py terms --book <book folder: _hq/data/entities.json, or the older _hq/data/entities/ parts> > terms.txt
   python scrub_scan.py scan --terms terms.txt <file or - for stdin> [...]
+  python scrub_scan.py sources --book <book folder>   (cr1#2473) where the list's terms come from, by
+      source: each part's term count and fingerprint, its file's size and time, and the local lists'
+      counts. Never a term. Two computers compare their outputs line by line.
 Prints one finding per line: KIND<TAB>match<TAB>where. Exit 1 if anything found.
 
 Private lists live in the gitignored config/scrub.local.json of this plugin, on the
@@ -36,6 +39,8 @@ LOCAL = _local()
 FAMILY = list(LOCAL.get("family", []))
 COMMON = {w.lower() for w in LOCAL.get("ignore_names", [])}
 WORDS |= {w.lower() for w in LOCAL.get("ignore_words", [])}
+#: Where the local lists came from, for `sources` (cr1#2473).
+CONFIG_WHERE = "this computer's scrub.local.json" if LOCAL else "none"
 
 
 def _pieces(name):
@@ -72,9 +77,11 @@ def _records(book):
                         yield r
 
 
-def terms(book):
-    out = set(FAMILY)
-    for r in _records(book):
+def terms(book, records=None, family=True):
+    """The name list. `records` (default: every record in the book) and `family` (the local family list)
+    let `sources` build the part one source gives, through the same rules."""
+    out = set(FAMILY) if family else set()
+    for r in (_records(book) if records is None else records):
         name = r.get("canonical_name") or ""
         if name.lower().startswith(INTERNAL) or name in TEAM_FULL:
             continue
@@ -126,8 +133,96 @@ def scan(term_list, label, text):
     return [(k, v, label) for k, v in found]
 
 
+#: cr1#2473: a list's fingerprint, by cr1's scripts/scrub/scan.py rule EXACTLY (its norm(), its
+#: "cr1-name-list-v1" prefix, 12 hex, a count only under 20 terms), so the WHOLE LIST line here equals
+#: the fingerprint every cr1 name check prints (review B4 on chalette-dev#49, SHOULD 1). A fingerprint
+#: of one or two names would be a guessable hash of them, hence the floor.
+FP_MIN = 20
+FP_PREFIX = "cr1-name-list-v1\n"
+_FP_WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9']*")
+
+
+def _scan_norm(term):
+    """cr1 scan.py's norm(): an address or domain as it is, lowercased; anything else as its lowercased
+    words, a possessive 's or a trailing ' dropped, joined by one space."""
+    term = term.strip().lower()
+    if "@" in term or re.fullmatch(r"[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", term):
+        return term
+    out = []
+    for w in _FP_WORD.findall(term):
+        if w.endswith("'s"):
+            w = w[:-2]
+        w = w.rstrip("'")
+        if w:
+            out.append(w)
+    return " ".join(out)
+
+
+def fingerprint(term_list):
+    import hashlib
+    t = sorted({_scan_norm(x) for x in term_list if x.strip()} - {""})
+    if len(t) < FP_MIN:
+        return "-"
+    return hashlib.sha256((FP_PREFIX + "\n".join(t)).encode("utf-8")).hexdigest()[:12]
+
+
+def _file_note(path):
+    import datetime
+    try:
+        st = os.stat(path)
+    except OSError:
+        return "missing"
+    when = datetime.datetime.fromtimestamp(st.st_mtime, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    return f"{st.st_size} bytes, modified {when}"
+
+
+def sources(book):
+    """cr1#2473: one line per source of the name list, `source<TAB>terms<TAB>fingerprint<TAB>file`, then the
+    whole list. Counts, fingerprints, sizes and times only: never a term, a name or a path inside the book."""
+    rows = []
+    parts = sorted(glob.glob(os.path.join(book, "_hq", "data", "entities", "*.jsonl.txt")))
+    for f in parts:
+        recs = []
+        for line in open(f, encoding="utf-8"):
+            try:
+                recs.append(json.loads(line))
+            except ValueError:
+                continue
+        t = terms(book, records=recs, family=False)
+        rows.append((f"part {os.path.basename(f)}", len(t), fingerprint(t), _file_note(f)))
+    one = os.path.join(book, "_hq", "data", "entities.json")
+    if os.path.isfile(one):
+        try:
+            with open(one, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except ValueError:
+            data = {}
+        blocks = [("top", data)] if isinstance(data, dict) else []
+        if blocks and isinstance(data.get("entities"), dict):
+            blocks.append(("entities", data["entities"]))
+        for where, block in blocks:
+            for kind in ("people", "orgs", "threads"):
+                recs = [r for r in block.get(kind) or [] if isinstance(r, dict)]
+                if not recs and where == "top":
+                    continue
+                t = terms(book, records=recs, family=False)
+                rows.append((f"entities.json {where}.{kind} ({len(recs)} records)", len(t), fingerprint(t), ""))
+        rows.append(("entities.json file", "", "", _file_note(one)))
+    rows.append(("lists from", "", "", CONFIG_WHERE))
+    rows.append(("family list", len(FAMILY), fingerprint(FAMILY), ""))
+    rows.append(("ignore_names", len(COMMON), fingerprint(COMMON), ""))
+    rows.append(("ignore_words (with the built-in stop words)", len(WORDS), fingerprint(WORDS), ""))
+    whole = terms(book)
+    rows.append(("WHOLE LIST", len(whole), fingerprint(whole), ""))
+    return rows
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # Windows defaults to cp1252, which the scan step cannot read back
+    if sys.argv[1] == "sources":
+        for row in sources(sys.argv[sys.argv.index("--book") + 1]):
+            print("\t".join(str(x) for x in row))
+        sys.exit(0)
     if sys.argv[1] == "terms":
         found = terms(sys.argv[sys.argv.index("--book") + 1])
         # No names from the book (wrong folder, unreadable or empty book, family list only):
