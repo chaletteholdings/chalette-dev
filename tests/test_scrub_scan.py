@@ -127,7 +127,7 @@ def test_scan_catches_a_name_and_an_amount(tmp_path):
 
 
 
-# --- cr1#2473: sources, the shared lists, and one fingerprint rule with cr1's scan.py --------------------
+# --- cr1#2473: sources and one fingerprint rule with cr1's scan.py --------------------
 
 def _isolated(tmp_path):
     """The script copied out of the plugin, so this computer's private config never loads (no env var)."""
