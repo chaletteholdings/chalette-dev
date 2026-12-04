@@ -198,3 +198,30 @@ def test_2473_the_workspace_shared_lists_replace_this_computers(tmp_path):
     (cfg / "scrub_lists.json").write_text("{not json", encoding="utf-8")
     broken = run("terms", "--book", str(book))
     assert broken.returncode == 2 and broken.stdout == "", "an unreadable shared file stops, never falls back"
+
+
+def test_2473_shared_ignore_words_apply(tmp_path):
+    run = _isolated(tmp_path)
+    book = _cr1_book(tmp_path / "book")
+    before = set(run("terms", "--book", str(book)).stdout.splitlines())
+    assert "Rollout" in before, "the fixture yields the word this test drops"
+    cfg = book / "_hq" / "config"
+    cfg.mkdir(parents=True)
+    (cfg / "scrub_lists.json").write_text(json.dumps({"ignore_words": ["Rollout"]}), encoding="utf-8")
+    after = set(run("terms", "--book", str(book)).stdout.splitlines())
+    assert "Rollout" not in after, "the shared ignore_words apply"
+    assert "Northwind Rollout" in after, "only that exact word is dropped"
+
+
+def test_2473_a_shared_list_written_as_a_string_stops(tmp_path):
+    run = _isolated(tmp_path)
+    book = _cr1_book(tmp_path / "book")
+    cfg = book / "_hq" / "config"
+    cfg.mkdir(parents=True)
+    for bad in ({"family": "Vantrellow"}, {"ignore_names": "samplewright"}, {"ignore_words": "northwind"},
+                {"family": ["Vantrellow", 7]}):
+        (cfg / "scrub_lists.json").write_text(json.dumps(bad), encoding="utf-8")
+        for mode in ("terms", "sources"):
+            out = run(mode, "--book", str(book))
+            assert out.returncode == 2 and out.stdout == "", f"{mode} refuses {sorted(bad)} written badly"
+            assert "is not a list of words" in out.stderr

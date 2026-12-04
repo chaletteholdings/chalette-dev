@@ -66,6 +66,13 @@ def use_lists_for(book):
         print(f"The name check did not run: the workspace's shared lists ({SHARED_REL}) could not be read "
               f"({type(exc).__name__}).", file=sys.stderr)
         sys.exit(2)
+    # a string here would be read letter by letter (review of #50): refuse it, never guess
+    bad = [k for k in ("family", "ignore_names", "ignore_words") if k in shared
+           and not (isinstance(shared[k], list) and all(isinstance(w, str) for w in shared[k]))]
+    if bad:
+        print(f"The name check did not run: in the workspace's shared lists ({SHARED_REL}), "
+              f"{', '.join(bad)} is not a list of words.", file=sys.stderr)
+        sys.exit(2)
     FAMILY = list(shared.get("family", []))
     COMMON = {w.lower() for w in shared.get("ignore_names", [])}
     WORDS = BUILTIN_WORDS | {w.lower() for w in shared.get("ignore_words", [])}
