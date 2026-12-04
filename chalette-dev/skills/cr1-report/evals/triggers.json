@@ -11,7 +11,9 @@
   "send it to build",
   "can you write this up as an issue",
   "the morning brief showed the wrong day again, report it",
-  "I want the inbox to show bills first, file that"
+  "I want the inbox to show bills first, file that",
+  "file my feedback on the Today page",
+  "here are my notes on the Hub, file them"
  ],
  "should_not_trigger": [
   "scrub this",

@@ -98,7 +98,7 @@ Then `node scripts/preflight.mjs <set>`. Every line must read ok. It checks that
 
 ### Step 6: close the clear passes
 
-`node scripts/close.mjs <results>_scored.json` first, as a dry run. Then, when Matthew is running it, `--apply`. An issue closes only when it is a clear pass (3 of 3 on every step), the version step named the release, it is still open and carries no label that means a person decides (`test: person`, `blocked`, `needs evidence`, `question`), every merged pull request that references it is inside `release_sha`, a critical issue's fix carries a code test, and the closing comment scans clean. The comment follows the house shape (Changed / Verified / Still needed) and never quotes the chat's answer. GitHub's state is read back after each close.
+`node scripts/close.mjs <results>_scored.json` first, as a dry run. Then, when Matthew is running it, `--apply`. An issue closes only when it is a clear pass (3 of 3 on every step), the version step named the release, it is still open and carries no label that means a person decides (`test: person`, `owner feedback`, `blocked`, `needs evidence`, `question`; Matthew's own feedback closes only on his look, owner ruling 2026-12-02), every merged pull request that references it is inside `release_sha`, a critical issue's fix carries a code test, and the closing comment scans clean. The comment follows the house shape (Changed / Verified / Still needed) and never quotes the chat's answer. GitHub's state is read back after each close.
 
 ### Step 7: report
 

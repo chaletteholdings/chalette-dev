@@ -6,7 +6,8 @@
 const ROUTE_HOW = { CHAT_WRITE: "chat", CHAT_READONLY_PARTIAL: "chat", CHAT_READ: "chat", HUB_PRESS: "page", HUB_READ: "page", SYNTHETIC: "madeup", OTHER_SEAT: "other" };
 export function howFrom(labels, route) {
   const L = (labels || []).map(x => String(x).toLowerCase());
-  if (L.includes("test: person") || L.includes("programme")) return "person";
+  // Matthew's own feedback is always his to judge (owner ruling 2026-12-02), whatever its test label.
+  if (L.includes("test: person") || L.includes("programme") || L.includes("owner feedback")) return "person";
   const chat = L.includes("test: chat"), page = L.includes("test: page");
   if (chat && page) return "both";
   if (chat) return "chat";

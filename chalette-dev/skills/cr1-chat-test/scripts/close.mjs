@@ -4,7 +4,8 @@
 // An issue closes only when ALL of these hold, else it goes to the review list:
 //   1. its verdict is CLEAR PASS: every step passed 3 of 3 runs (lib.mjs scoreRuns and rollUp)
 //   2. the run's version step named the release in the settings
-//   3. the issue is open on cr1 and carries no label that means a person decides (HOLD_LABELS)
+//   3. the issue is open on cr1 and carries no label that means a person decides (HOLD_LABELS,
+//      which always includes "owner feedback")
 //   4. every merged pull request that references the issue is inside the release commit
 //   5. on a critical issue, its fix carries a code test (a file under command-room/tests/ in one of
 //      those pull requests): owner ruling 2026-11-27, a code test and a clean chat pass both hold
@@ -22,7 +23,9 @@ if (!scoredFile) { console.log("usage: node close.mjs <results_scored.json> [--a
 const APPLY = flag === "--apply";
 const R = S.cr1_repo;
 const run = JSON.parse(fs.readFileSync(scoredFile, "utf8"));
-const HOLD_LABELS = S.hold_labels || ["test: person", "programme", "needs-owner", "needs-erick", "blocked", "uat-blocked", "needs evidence", "question"];
+// "owner feedback" is always held, whatever the settings say: the owner's own feedback closes only on
+// his look (owner ruling 2026-12-02, ISSUES.md section 7).
+const HOLD_LABELS = [...new Set([...(S.hold_labels || ["test: person", "programme", "needs-owner", "needs-erick", "blocked", "uat-blocked", "needs evidence", "question"]), "owner feedback"])];
 const gh = (...a) => execFileSync("gh", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const ghJson = (...a) => JSON.parse(gh("api", ...a) || "null");
 
@@ -92,7 +95,7 @@ for (const issue of run.issues) {
   if (st.state !== "open") { hold(`passed; already ${st.state} on cr1`); continue; }
   // Labels that mean a person decides. `programme` is "a person's test; never auto-closed".
   const stop = (st.labels || []).map(l => l.name).filter(n => HOLD_LABELS.includes(n));
-  if (stop.length) { hold(`passed; labelled ${stop.join(", ")}, so a person closes it`); continue; }
+  if (stop.length) { hold(stop.includes("owner feedback") ? "passed; it is the owner's own feedback, so only he closes it" : `passed; labelled ${stop.join(", ")}, so a person closes it`); continue; }
   let fix; try { fix = fixInsideRelease(issue.issue); } catch (e) { hold("passed; could not read the fix from GitHub: " + String(e.message).slice(0, 120)); continue; }
   if (!fix.ok) { hold("passed; " + fix.why); continue; }
   const critical = (st.labels || []).some(l => l.name === "critical");
