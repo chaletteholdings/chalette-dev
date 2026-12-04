@@ -1,8 +1,6 @@
 """Scrub scan. Usage:
   python scrub_scan.py terms --book <book folder: _hq/data/entities.json, or the older _hq/data/entities/ parts> > terms.txt
   python scrub_scan.py scan --terms terms.txt <file or - for stdin> [...]
-  The workspace's _hq/config/scrub_lists.json, when the book holds one, is used in place of
-  scrub.local.json (cr1#2473), so every computer reading the same book builds the same list.
   python scrub_scan.py sources --book <book folder>   (cr1#2473) where the list's terms come from, by
       source: each part's term count and fingerprint, its file's size and time, and the local lists'
       counts. Never a term. Two computers compare their outputs line by line.
@@ -40,37 +38,9 @@ def _local():
 LOCAL = _local()
 FAMILY = list(LOCAL.get("family", []))
 COMMON = {w.lower() for w in LOCAL.get("ignore_names", [])}
-BUILTIN_WORDS = set(WORDS)
 WORDS |= {w.lower() for w in LOCAL.get("ignore_words", [])}
-#: cr1#2473: the lists every computer shares, held in the workspace (synced with the book), never in a repo.
-#: When this file is in the book, it is used IN PLACE OF this computer's scrub.local.json, so two computers
-#: reading the same book build the same list. Same keys: family, ignore_names, ignore_words.
-SHARED_REL = os.path.join("_hq", "config", "scrub_lists.json")
+#: Where the local lists came from, for `sources` (cr1#2473).
 CONFIG_WHERE = "this computer's scrub.local.json" if LOCAL else "none"
-
-
-def use_lists_for(book):
-    """cr1#2473: switch to the workspace's shared lists when the book holds them. Answers where the lists
-    came from. A shared file that cannot be read stops the build: a list silently built from the wrong
-    config is the very drift this fixes."""
-    global FAMILY, COMMON, WORDS, CONFIG_WHERE
-    path = os.path.join(book, SHARED_REL)
-    if not os.path.isfile(path):
-        return CONFIG_WHERE
-    try:
-        with open(path, encoding="utf-8") as f:
-            shared = json.load(f)
-        if not isinstance(shared, dict):
-            raise ValueError("not an object")
-    except (OSError, ValueError) as exc:
-        print(f"The name check did not run: the workspace's shared lists ({SHARED_REL}) could not be read "
-              f"({type(exc).__name__}).", file=sys.stderr)
-        sys.exit(2)
-    FAMILY = list(shared.get("family", []))
-    COMMON = {w.lower() for w in shared.get("ignore_names", [])}
-    WORDS = BUILTIN_WORDS | {w.lower() for w in shared.get("ignore_words", [])}
-    CONFIG_WHERE = "the workspace's " + SHARED_REL.replace(os.sep, "/")
-    return CONFIG_WHERE
 
 
 def _pieces(name):
@@ -249,8 +219,6 @@ def sources(book):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # Windows defaults to cp1252, which the scan step cannot read back
-    if sys.argv[1] in ("sources", "terms"):
-        use_lists_for(sys.argv[sys.argv.index("--book") + 1])
     if sys.argv[1] == "sources":
         for row in sources(sys.argv[sys.argv.index("--book") + 1]):
             print("\t".join(str(x) for x in row))
