@@ -182,3 +182,19 @@ def test_2473_sources_whole_list_matches_terms_and_prints_no_term(tmp_path):
     assert "Zorvane" not in out.stdout and "Quillbeck" not in out.stdout, "sources never prints a term"
     assert "lists from\t\t\tnone" in out.stdout
 
+
+def test_2473_the_workspace_shared_lists_replace_this_computers(tmp_path):
+    run = _isolated(tmp_path)
+    book = _cr1_book(tmp_path / "book")
+    before = set(run("terms", "--book", str(book)).stdout.splitlines())
+    cfg = book / "_hq" / "config"
+    cfg.mkdir(parents=True)
+    (cfg / "scrub_lists.json").write_text(json.dumps({"family": ["Vantrellow"], "ignore_names": ["samplewright"]}),
+                                          encoding="utf-8")
+    after = set(run("terms", "--book", str(book)).stdout.splitlines())
+    assert "Vantrellow" in after and "Vantrellow" not in before, "the shared family list is used"
+    assert "Samplewright" in before and "Samplewright" not in after, "the shared ignore_names apply"
+    assert "the workspace's _hq/config/scrub_lists.json" in run("sources", "--book", str(book)).stdout
+    (cfg / "scrub_lists.json").write_text("{not json", encoding="utf-8")
+    broken = run("terms", "--book", str(book))
+    assert broken.returncode == 2 and broken.stdout == "", "an unreadable shared file stops, never falls back"
