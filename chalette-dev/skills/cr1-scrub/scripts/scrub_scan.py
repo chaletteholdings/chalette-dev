@@ -163,17 +163,37 @@ def scan(term_list, label, text):
     return [(k, v, label) for k, v in found]
 
 
-#: cr1#2473: a list's fingerprint; a list shorter than FP_MIN gets a count only, since a fingerprint of
-#: one or two names would be a guessable hash of them.
+#: cr1#2473: a list's fingerprint, by cr1's scripts/scrub/scan.py rule EXACTLY (its norm(), its
+#: "cr1-name-list-v1" prefix, 12 hex, a count only under 20 terms), so the WHOLE LIST line here equals
+#: the fingerprint every cr1 name check prints (review B4 on chalette-dev#49, SHOULD 1). A fingerprint
+#: of one or two names would be a guessable hash of them, hence the floor.
 FP_MIN = 20
+FP_PREFIX = "cr1-name-list-v1\n"
+_FP_WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9']*")
+
+
+def _scan_norm(term):
+    """cr1 scan.py's norm(): an address or domain as it is, lowercased; anything else as its lowercased
+    words, a possessive 's or a trailing ' dropped, joined by one space."""
+    term = term.strip().lower()
+    if "@" in term or re.fullmatch(r"[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", term):
+        return term
+    out = []
+    for w in _FP_WORD.findall(term):
+        if w.endswith("'s"):
+            w = w[:-2]
+        w = w.rstrip("'")
+        if w:
+            out.append(w)
+    return " ".join(out)
 
 
 def fingerprint(term_list):
     import hashlib
-    t = sorted({x.strip().lower() for x in term_list if x.strip()})
+    t = sorted({_scan_norm(x) for x in term_list if x.strip()} - {""})
     if len(t) < FP_MIN:
         return "-"
-    return hashlib.sha256(("cr1-scrub-sources-v1\n" + "\n".join(t)).encode("utf-8")).hexdigest()[:12]
+    return hashlib.sha256((FP_PREFIX + "\n".join(t)).encode("utf-8")).hexdigest()[:12]
 
 
 def _file_note(path):
